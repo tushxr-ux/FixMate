@@ -2,13 +2,17 @@
   "name": "fixmate",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "workspaces": [
-    "fixmate-app"
+    "fixmate-app",
+    "fixmate-website"
   ],
   "scripts": {
-    "build": "npm run build --workspace=fixmate-app && npm run build:website --workspace=fixmate-app",
-    "build:website": "npm run build:website --workspace=fixmate-app",
+    "build": "npm run build --workspace=fixmate-app && npm run build --workspace=fixmate-website",
+    "build:website": "npm run build --workspace=fixmate-website",
     "dev": "npm run dev --workspace=fixmate-app",
-    "dev:website": "npm run dev:website --workspace=fixmate-app"
+    "dev:website": "npm run dev --workspace=fixmate-website"
   }
 }
