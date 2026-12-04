@@ -1,11 +1,12 @@
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate, Link } from 'react-router-dom';
 import { LinkProvider } from '@astryxdesign/core/Link';
 import { Button } from '@astryxdesign/core/Button';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider, useToast } from './context/ToastContext';
 import RequireAuth from './components/RequireAuth';
 import AppHeader from './components/AppHeader';
+import SplashScreen from './components/SplashScreen';
 
 const RouterLink = ({ href, ...props }) => <Link to={href || '#'} {...props} />;
 
@@ -53,6 +54,17 @@ function isMobileDevice() {
   // matchMedia is the most reliable way — innerWidth can be wrong before layout
   const isSmallScreen = window.matchMedia('(max-width: 768px)').matches;
   return isMobileUA || isSmallScreen;
+}
+
+function isStandaloneAppLaunch() {
+  if (typeof window === 'undefined') return false;
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has('app') || qs.has('install') || qs.has('source')) return true;
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function shouldRedirectRootToWebsite() {
+  return !isMobileDevice() && !isStandaloneAppLaunch();
 }
 
 // PWA install prompt — shown once per device
@@ -112,7 +124,7 @@ function InstallBanner() {
       boxShadow: '0 -8px 24px rgba(4,24,54,0.28)',
       fontFamily: 'inherit'
     }}>
-      <img src="/fixmate-icon.png" alt="FixMate" style={{ width: 38, height: 38, borderRadius: 10, flexShrink: 0, objectFit: 'cover', background: '#fff' }} />
+      <img src="/app-icon-192.png" alt="FixMate" style={{ width: 38, height: 38, borderRadius: 10, flexShrink: 0, objectFit: 'cover', background: '#fff' }} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 700, fontSize: 14 }}>Install FixMate Mobile App</div>
         <div style={{ fontSize: 12, opacity: 0.85 }}>Standalone home-screen app for instant SOS &amp; booking</div>
@@ -154,7 +166,28 @@ function RouteLoader() {
 
 function AppLayout() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
+  const [showSplash, setShowSplash] = React.useState(() => {
+    if (typeof window === 'undefined') return false;
+    const qs = new URLSearchParams(window.location.search);
+    if (qs.has('nosplash')) return false;
+    const p = window.location.pathname;
+    if (p === '/website') return false;
+    if (p === '/' && shouldRedirectRootToWebsite()) return false;
+    if (p === '/' || p === '/splash' || qs.has('splash')) return true;
+    const seen = sessionStorage.getItem('fm_splash_seen') === '1';
+    return !seen && (p === '/login' || p === '/signup');
+  });
+
+  const dismissSplash = React.useCallback(() => {
+    try {
+      sessionStorage.setItem('fm_splash_seen', '1');
+    } catch {
+      // Ignore storage failures
+    }
+    setShowSplash(false);
+  }, []);
 
   // 1. Explicit Marketing Website (also served standalone on port 5174)
   if (location.pathname === '/website') {
@@ -165,135 +198,152 @@ function AppLayout() {
     );
   }
 
-  // 2. Standalone App Entry ('/')
-  if (location.pathname === '/') {
-    const dest = user
-      ? (user.role === 'provider' ? '/provider' : user.role === 'admin' ? '/admin' : '/home')
-      : '/login';
-    return <Navigate to={dest} replace />;
+  const defaultDest = user
+    ? (user.role === 'provider' ? '/provider' : user.role === 'admin' ? '/admin' : '/home')
+    : '/login';
+
+  // Explicit '/splash' preview route replays animation and enters the app
+  if (location.pathname === '/splash') {
+    return (
+      <SplashScreen
+        visible
+        onDone={() => {
+          dismissSplash();
+          navigate(defaultDest, { replace: true });
+        }}
+      />
+    );
   }
 
-  // 3. Remove /splash route entirely — not needed, PWA handles it
-
-  // 4. Full-page Auth (Desktop & Mobile)
-  if (location.pathname === '/login') {
-    return (
+  let pageView;
+  if (location.pathname === '/') {
+    if (shouldRedirectRootToWebsite()) {
+      return <Navigate to="/website" replace />;
+    }
+    pageView = <Navigate to={defaultDest} replace />;
+  } else if (location.pathname === '/login') {
+    pageView = (
       <Suspense fallback={<RouteLoader />}>
         <Login />
       </Suspense>
     );
-  }
-  if (location.pathname === '/signup') {
-    return (
+  } else if (location.pathname === '/signup') {
+    pageView = (
       <Suspense fallback={<RouteLoader />}>
         <Signup />
       </Suspense>
     );
+  } else {
+    pageView = (
+      <div className="web-app-shell">
+        <AppHeader />
+        <main className="web-app-content">
+          <Suspense fallback={<RouteLoader />}>
+            <Routes>
+              {/* Customer Booking & Dashboard */}
+              <Route path="/home" element={
+                <RequireAuth requiredRole="customer"><Home /></RequireAuth>
+              } />
+              <Route path="/find-providers" element={
+                <RequireAuth requiredRole="customer"><FindProviders /></RequireAuth>
+              } />
+              <Route path="/items/:categoryId" element={
+                <RequireAuth requiredRole="customer"><Items /></RequireAuth>
+              } />
+              <Route path="/request/:categoryId/:itemName" element={
+                <RequireAuth requiredRole="customer"><Request /></RequireAuth>
+              } />
+              <Route path="/location-picker" element={
+                <RequireAuth requiredRole="customer"><LocationPicker /></RequireAuth>
+              } />
+              <Route path="/matching/:jobId" element={
+                <RequireAuth requiredRole="customer"><Matching /></RequireAuth>
+              } />
+              <Route path="/no-provider" element={
+                <RequireAuth requiredRole="customer"><NoProvider /></RequireAuth>
+              } />
+              <Route path="/provider-assigned/:jobId" element={
+                <RequireAuth requiredRole="customer"><ProviderAssigned /></RequireAuth>
+              } />
+              <Route path="/tracking/:jobId" element={
+                <RequireAuth requiredRole="customer"><Tracking /></RequireAuth>
+              } />
+              <Route path="/quote/:jobId" element={
+                <RequireAuth requiredRole="customer"><Quote /></RequireAuth>
+              } />
+              <Route path="/complete/:jobId" element={
+                <RequireAuth requiredRole="customer"><Complete /></RequireAuth>
+              } />
+              <Route path="/done/:jobId" element={
+                <RequireAuth requiredRole="customer"><Done /></RequireAuth>
+              } />
+              <Route path="/history" element={
+                <RequireAuth requiredRole="customer"><History /></RequireAuth>
+              } />
+              <Route path="/job/:jobId" element={
+                <RequireAuth requiredRole="customer"><JobDetail /></RequireAuth>
+              } />
+              <Route path="/dispute/:jobId" element={
+                <RequireAuth requiredRole="customer"><Dispute /></RequireAuth>
+              } />
+              <Route path="/profile" element={
+                <RequireAuth requiredRole="customer"><Profile /></RequireAuth>
+              } />
+              <Route path="/emergency" element={
+                <RequireAuth requiredRole="customer"><Emergency /></RequireAuth>
+              } />
+              <Route path="/provider-profile/:providerId" element={
+                <RequireAuth><ProviderProfile /></RequireAuth>
+              } />
+
+              {/* Provider Portal */}
+              <Route path="/provider" element={
+                <RequireAuth requiredRole="provider"><ProviderDashboard /></RequireAuth>
+              } />
+              <Route path="/provider/products" element={
+                <RequireAuth requiredRole="provider"><ProviderProducts /></RequireAuth>
+              } />
+              <Route path="/provider/profile" element={
+                <RequireAuth requiredRole="provider"><ProviderProfilePage /></RequireAuth>
+              } />
+              <Route path="/provider/job/:jobId" element={
+                <RequireAuth requiredRole="provider"><ProviderJob /></RequireAuth>
+              } />
+              <Route path="/provider/diagnose/:jobId" element={
+                <RequireAuth requiredRole="provider"><Diagnose /></RequireAuth>
+              } />
+              <Route path="/provider/quote/:jobId" element={
+                <RequireAuth requiredRole="provider"><ProviderQuote /></RequireAuth>
+              } />
+
+              {/* Admin Management */}
+              <Route path="/admin" element={
+                <RequireAuth requiredRole="admin"><AdminDashboard /></RequireAuth>
+              } />
+              <Route path="/admin/verification" element={
+                <RequireAuth requiredRole="admin"><AdminDashboard /></RequireAuth>
+              } />
+              <Route path="/admin/disputes" element={
+                <RequireAuth requiredRole="admin"><AdminDashboard /></RequireAuth>
+              } />
+              <Route path="/admin/profile/:kind/:id" element={
+                <RequireAuth requiredRole="admin"><AdminProfileDetail /></RequireAuth>
+              } />
+
+              {/* Fallback */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </main>
+      </div>
+    );
   }
 
-  // 5. True Full-Width Web Application for Laptops & Mobiles
   return (
-    <div className="web-app-shell">
-      <AppHeader />
-      <main className="web-app-content">
-        <Suspense fallback={<RouteLoader />}>
-          <Routes>
-            {/* Customer Booking & Dashboard */}
-            <Route path="/home" element={
-              <RequireAuth requiredRole="customer"><Home /></RequireAuth>
-            } />
-            <Route path="/find-providers" element={
-              <RequireAuth requiredRole="customer"><FindProviders /></RequireAuth>
-            } />
-            <Route path="/items/:categoryId" element={
-              <RequireAuth requiredRole="customer"><Items /></RequireAuth>
-            } />
-            <Route path="/request/:categoryId/:itemName" element={
-              <RequireAuth requiredRole="customer"><Request /></RequireAuth>
-            } />
-            <Route path="/location-picker" element={
-              <RequireAuth requiredRole="customer"><LocationPicker /></RequireAuth>
-            } />
-            <Route path="/matching/:jobId" element={
-              <RequireAuth requiredRole="customer"><Matching /></RequireAuth>
-            } />
-            <Route path="/no-provider" element={
-              <RequireAuth requiredRole="customer"><NoProvider /></RequireAuth>
-            } />
-            <Route path="/provider-assigned/:jobId" element={
-              <RequireAuth requiredRole="customer"><ProviderAssigned /></RequireAuth>
-            } />
-            <Route path="/tracking/:jobId" element={
-              <RequireAuth requiredRole="customer"><Tracking /></RequireAuth>
-            } />
-            <Route path="/quote/:jobId" element={
-              <RequireAuth requiredRole="customer"><Quote /></RequireAuth>
-            } />
-            <Route path="/complete/:jobId" element={
-              <RequireAuth requiredRole="customer"><Complete /></RequireAuth>
-            } />
-            <Route path="/done/:jobId" element={
-              <RequireAuth requiredRole="customer"><Done /></RequireAuth>
-            } />
-            <Route path="/history" element={
-              <RequireAuth requiredRole="customer"><History /></RequireAuth>
-            } />
-            <Route path="/job/:jobId" element={
-              <RequireAuth requiredRole="customer"><JobDetail /></RequireAuth>
-            } />
-            <Route path="/dispute/:jobId" element={
-              <RequireAuth requiredRole="customer"><Dispute /></RequireAuth>
-            } />
-            <Route path="/profile" element={
-              <RequireAuth requiredRole="customer"><Profile /></RequireAuth>
-            } />
-            <Route path="/emergency" element={
-              <RequireAuth requiredRole="customer"><Emergency /></RequireAuth>
-            } />
-            <Route path="/provider-profile/:providerId" element={
-              <RequireAuth><ProviderProfile /></RequireAuth>
-            } />
-
-            {/* Provider Portal */}
-            <Route path="/provider" element={
-              <RequireAuth requiredRole="provider"><ProviderDashboard /></RequireAuth>
-            } />
-            <Route path="/provider/products" element={
-              <RequireAuth requiredRole="provider"><ProviderProducts /></RequireAuth>
-            } />
-            <Route path="/provider/profile" element={
-              <RequireAuth requiredRole="provider"><ProviderProfilePage /></RequireAuth>
-            } />
-            <Route path="/provider/job/:jobId" element={
-              <RequireAuth requiredRole="provider"><ProviderJob /></RequireAuth>
-            } />
-            <Route path="/provider/diagnose/:jobId" element={
-              <RequireAuth requiredRole="provider"><Diagnose /></RequireAuth>
-            } />
-            <Route path="/provider/quote/:jobId" element={
-              <RequireAuth requiredRole="provider"><ProviderQuote /></RequireAuth>
-            } />
-
-            {/* Admin Management */}
-            <Route path="/admin" element={
-              <RequireAuth requiredRole="admin"><AdminDashboard /></RequireAuth>
-            } />
-            <Route path="/admin/verification" element={
-              <RequireAuth requiredRole="admin"><AdminDashboard /></RequireAuth>
-            } />
-            <Route path="/admin/disputes" element={
-              <RequireAuth requiredRole="admin"><AdminDashboard /></RequireAuth>
-            } />
-            <Route path="/admin/profile/:kind/:id" element={
-              <RequireAuth requiredRole="admin"><AdminProfileDetail /></RequireAuth>
-            } />
-
-            {/* Fallback */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
-      </main>
-    </div>
+    <>
+      <SplashScreen visible={showSplash} onDone={dismissSplash} />
+      {pageView}
+    </>
   );
 }
 

@@ -48,7 +48,7 @@ function getMobileAppUrl() {
   if (window.location.port === '5174') {
     return `${window.location.protocol}//${window.location.hostname}:5173/?install=1`;
   }
-  return `${window.location.origin}/?install=1`;
+  return `${window.location.origin}/login?install=1`;
 }
 
 export default function Website() {
@@ -191,7 +191,7 @@ export default function Website() {
             aria-label="FixMate Website Top"
           >
             <img
-              src="/fixmate-logo.png"
+              src="/fixmate-logo.png?v=2"
               alt="FixMate"
               style={{ height: 34, width: 'auto', objectFit: 'contain' }}
             />
@@ -215,8 +215,10 @@ export default function Website() {
               <Button
                 variant="secondary"
                 size="sm"
-                label="Back to App"
-                onClick={() => window.history.back()}
+                label="Open Web App"
+                onClick={() => {
+                  window.location.assign('/login');
+                }}
               />
             )}
             <Button
@@ -447,7 +449,7 @@ export default function Website() {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14, paddingTop: 4 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <img
-                    src="/fixmate-icon.png"
+                    src="/app-icon-192.png"
                     alt="FixMate App Icon"
                     style={{ width: 42, height: 42, borderRadius: 10, objectFit: 'cover', border: '1px solid var(--border)' }}
                   />
@@ -1249,7 +1251,7 @@ export default function Website() {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
                   <img
-                    src="/fixmate-icon.png"
+                    src="/app-icon-512.png"
                     alt="FixMate App Icon"
                     style={{
                       width: 72,
@@ -1360,8 +1362,8 @@ export default function Website() {
                 marginBottom: 14,
               }}
             >
-              <img src="/fixmate-icon.png" alt="FixMate icon" style={{ width: 28, height: 28, borderRadius: 6, objectFit: 'cover' }} />
-              <img src="/fixmate-logo.png" alt="FixMate" style={{ height: 24, width: 'auto', objectFit: 'contain' }} />
+              <img src="/app-icon-192.png" alt="FixMate icon" style={{ width: 28, height: 28, borderRadius: 6, objectFit: 'cover' }} />
+              <img src="/fixmate-logo.png?v=2" alt="FixMate" style={{ height: 24, width: 'auto', objectFit: 'contain' }} />
             </div>
             <p style={{ fontSize: 13, color: '#CBD5E1', lineHeight: 1.6, maxWidth: 280, margin: 0 }}>
               Hyperlocal repair and 24/7 roadside assistance with upfront photo diagnosis, fixed ₹50 inspection, and escrow accountability.

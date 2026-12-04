@@ -115,7 +115,7 @@ export default function Signup() {
             style={{ display: 'inline-flex', alignItems: 'center', gap: 10, cursor: 'pointer', marginBottom: 40, textDecoration: 'none' }}
           >
             <img
-              src="/fixmate-logo.png"
+              src="/fixmate-logo.png?v=2"
               alt="FixMate"
               style={{ height: 42, width: 'auto', objectFit: 'contain' }}
             />
@@ -204,7 +204,7 @@ export default function Signup() {
           <div style={{ textAlign: 'center' }}>
             <a href={WEBSITE_URL} style={{ display: 'inline-block', textDecoration: 'none' }}>
               <img
-                src="/fixmate-logo.png"
+                src="/fixmate-logo.png?v=2"
                 alt="FixMate"
                 style={{
                   height: 40,

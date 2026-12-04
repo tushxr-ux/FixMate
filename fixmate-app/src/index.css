@@ -1465,3 +1465,123 @@ div[style*="display:flex"]:not([style*="column"])>.btn {
     margin-bottom: 12px;
   }
 }
+
+/* ── Animated FixMate Boot Splash Screen ─────────────────────── */
+.fm-splash-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10080;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 42%, #FFFFFF 0%, #F2F7FF 52%, #DCEBFE 100%);
+  cursor: pointer;
+  user-select: none;
+  overflow: hidden;
+}
+
+.fm-splash-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(0, 112, 224, 0.16) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(circle at 50% 46%, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0) 68%);
+  -webkit-mask-image: radial-gradient(circle at 50% 46%, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0) 68%);
+}
+
+.fm-splash-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  max-width: 340px;
+}
+
+.fm-splash-emblem-slot {
+  position: relative;
+  width: 74px;
+  height: 74px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fm-splash-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  border: 1.5px solid rgba(0, 112, 224, 0.3);
+  pointer-events: none;
+}
+
+.fm-splash-spark {
+  position: absolute;
+  width: 14px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--blue), var(--accent-cyan));
+  transform-origin: center left;
+  pointer-events: none;
+}
+
+.fm-splash-icon {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  object-fit: cover;
+  box-shadow: 0 16px 34px rgba(0, 112, 224, 0.25), 0 2px 6px rgba(4, 24, 54, 0.08);
+}
+
+.fm-splash-logo-wrap {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  padding: 6px 12px;
+  border-radius: 12px;
+}
+
+.fm-splash-logo {
+  display: block;
+  width: clamp(205px, 56vw, 286px);
+  height: auto;
+  object-fit: contain;
+}
+
+.fm-splash-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 36%, rgba(255, 255, 255, 0.78) 50%, transparent 64%);
+  background-size: 260% 100%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.fm-splash-sub {
+  margin: 10px 0 22px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-body);
+}
+
+.fm-splash-track {
+  width: 152px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(0, 112, 224, 0.14);
+  overflow: hidden;
+}
+
+.fm-splash-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--blue) 0%, var(--accent-cyan) 100%);
+  transform-origin: left center;
+}

@@ -56,7 +56,7 @@ export default function AppHeader() {
         <div className="app-header-left">
           <Link to={user ? (isProvider ? '/provider' : isAdmin ? '/admin' : '/home') : '/login'} style={{ display: 'flex', alignItems: 'center' }}>
             <img
-              src="/fixmate-logo.png"
+              src="/fixmate-logo.png?v=2"
               alt="FixMate"
               style={{ height: 34, width: 'auto', objectFit: 'contain' }}
             />

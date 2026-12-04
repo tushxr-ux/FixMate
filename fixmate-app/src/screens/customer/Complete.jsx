@@ -5,8 +5,8 @@ import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
-import { Landmark, CreditCard, Wallet, Banknote, Star, Receipt, RotateCcw } from 'lucide-react';
-import { addNotif, getJob, getProvider, getUserById, saveJob, fmt } from '../../store';
+import { Landmark, CreditCard, Wallet, Banknote, Star, Receipt, RotateCcw, Plus } from 'lucide-react';
+import { addNotif, addWalletFunds, debitWalletFunds, getJob, getProvider, getUserById, saveJob, fmt } from '../../store';
 import { useToast } from '../../context/ToastContext';
 import TopBar from '../../components/TopBar';
 import LineItems from '../../components/LineItems';
@@ -33,6 +33,7 @@ export default function Complete() {
   const [receiptStage, setReceiptStage] = useState(() => (job?.status === 'completed' ? 'complete' : 'processing'));
   const [showRate, setShowRate] = useState(false);
   const [method, setMethod] = useState(job?.paymentMethod || 'upi');
+  const [, setWalletTick] = useState(0);
   const timersRef = useRef([]);
 
   useEffect(() => {
@@ -58,9 +59,19 @@ export default function Complete() {
   }
 
   async function handlePay() {
+    if (method === 'wallet') {
+      const bal = Number(customer?.wallet?.balance || 0);
+      if (bal < (job.total || 0)) {
+        toast.error(`Insufficient FixMate Wallet balance (${fmt(bal)}). Add ${fmt((job.total || 0) - bal)} or choose UPI/Card.`);
+        return;
+      }
+    }
     setPaying(true);
     setReceiptStage('processing');
     await new Promise(r => setTimeout(r, 850));
+    if (method === 'wallet' && job.customerId) {
+      debitWalletFunds(job.customerId, job.total || 0, job.id);
+    }
     const txnId = 'TXN' + Date.now().toString(36).toUpperCase();
     const updated = { ...job, status: 'completed', paymentMethod: method, txnId, paidAt: Date.now() };
     saveJob(updated);
@@ -198,6 +209,46 @@ export default function Complete() {
                 );
               })}
             </div>
+
+            {method === 'wallet' && customer && (
+              <div
+                style={{
+                  marginBottom: 16,
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: (customer.wallet?.balance || 0) >= (job.total || 0) ? 'var(--blue-50)' : 'var(--amber-bg)',
+                  border: `1px solid ${(customer.wallet?.balance || 0) >= (job.total || 0) ? 'var(--blue-tint)' : 'var(--amber-border)'}`,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 10,
+                  fontSize: 12,
+                }}
+              >
+                <div>
+                  <strong>FixMate Wallet: {fmt(customer.wallet?.balance || 0)}</strong>
+                  {(customer.wallet?.balance || 0) < (job.total || 0) && (
+                    <div style={{ color: 'var(--amber-text)', marginTop: 2 }}>
+                      Short by {fmt((job.total || 0) - (customer.wallet?.balance || 0))} for this bill
+                    </div>
+                  )}
+                </div>
+                {(customer.wallet?.balance || 0) < (job.total || 0) && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={<Plus size={14} />}
+                    label={`Add ${fmt(Math.max(10, Math.ceil((job.total || 0) - (customer.wallet?.balance || 0))))}`}
+                    onClick={() => {
+                      const addAmt = Math.max(10, Math.ceil((job.total || 0) - (customer.wallet?.balance || 0)));
+                      addWalletFunds(customer.id, addAmt, 'UPI');
+                      setWalletTick(t => t + 1);
+                      toast.success(`${fmt(addAmt)} added to FixMate Wallet.`);
+                    }}
+                  />
+                )}
+              </div>
+            )}
 
             {paying && (
               <div style={{ marginBottom: 20 }}>

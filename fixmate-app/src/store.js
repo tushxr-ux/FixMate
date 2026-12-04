@@ -1446,6 +1446,47 @@ export function createHold(userId, amount, jobId) {
   persist('users', users);
 }
 
+function adjustWallet(userId, delta, method, note, { requireSufficient = false } = {}) {
+  const val = Math.round(Number(delta) * 100) / 100;
+  if (!userId || !Number.isFinite(val) || val === 0) return null;
+  const users = recall('users', []);
+  const idx = users.findIndex(u => u.id === userId);
+  if (idx < 0) return null;
+  const prev = users[idx].wallet || { balance: 500, holds: [], transactions: [] };
+  const nextBal = Math.round((Number(prev.balance || 0) + val) * 100) / 100;
+  if (requireSufficient && nextBal < 0) return null;
+  const next = {
+    balance: Math.max(0, nextBal),
+    holds: prev.holds || [],
+    transactions: [
+      {
+        id: `wtx_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        type: val >= 0 ? 'credit' : 'debit',
+        amount: Math.abs(val),
+        method,
+        note,
+        at: Date.now(),
+      },
+      ...(prev.transactions || []),
+    ].slice(0, 30),
+  };
+  users[idx].wallet = next;
+  persist('users', users);
+  return next;
+}
+
+export function addWalletFunds(userId, amount, method = 'UPI') {
+  const val = Number(amount);
+  if (!Number.isFinite(val) || val < 10 || val > 50000) return null;
+  return adjustWallet(userId, val, method, `Added via ${method}`);
+}
+
+export function debitWalletFunds(userId, amount, jobId) {
+  const val = Number(amount);
+  if (!Number.isFinite(val) || val <= 0) return null;
+  return adjustWallet(userId, -val, 'FixMate Wallet', `Paid for job #${String(jobId || '').slice(-6)}`, { requireSufficient: true });
+}
+
 // §2.2: Persist confirmation call event to job
 export function saveConfirmationCall(jobId, confirmedBy = 'provider') {
   const job = getJob(jobId);

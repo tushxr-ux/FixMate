@@ -69,7 +69,7 @@ export default function Matching() {
       const fireSystemNotif = () => {
         new Notification('Provider Accepted', {
           body: `${matched.name} (${matched.rating}★) is heading to you.`,
-          icon: '/fixmate-icon.png',
+          icon: '/app-icon-192.png',
         });
       };
       if (Notification.permission === 'granted') {
