@@ -1,27 +1,42 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { getJob, saveJob, fmt, addNotif } from '../../store';
+import { CheckCircle2, Plus, Send, X } from 'lucide-react';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Divider } from '@astryxdesign/core/Divider';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { getJob, getProducts, estimateFairPrice, saveJob, fmt, addNotif } from '../../store';
 import { useToast } from '../../context/ToastContext';
 import TopBar from '../../components/TopBar';
 
 export default function ProviderQuote() {
-  const { jobId }  = useParams();
+  const { jobId } = useParams();
   const [searchParams] = useSearchParams();
   const isRevision = searchParams.get('revision') === 'true';
-  const navigate   = useNavigate();
-  const toast      = useToast();
-  const job        = getJob(jobId);
+  const navigate = useNavigate();
+  const toast = useToast();
+  const job = getJob(jobId);
 
-  const [parts,   setParts]   = useState(job?.parts   || []);
-  const [labour,  setLabour]  = useState(job?.labour  || 0);
-  const [addOns,  setAddOns]  = useState(job?.addOns  || []);
+  const [parts, setParts] = useState(job?.parts || []);
+  const [labour, setLabour] = useState(job?.labour || 0);
+  const [addOns, setAddOns] = useState(job?.addOns || []);
   const [partName, setPartName] = useState('');
   const [partCost, setPartCost] = useState('');
+  const [partType, setPartType] = useState('generic');
   const [revisionReason, setRevisionReason] = useState('');
   const [revisionCost, setRevisionCost] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (!job) { navigate('/provider'); return null; }
+  const verifiedCatalog = job?.providerId ? getProducts({ providerId: job.providerId }) : [];
+  const partAiCap = estimateFairPrice({ name: partName, category: job?.category || 'electronics', type: partType });
+
+  useEffect(() => {
+    if (!job) navigate('/provider', { replace: true });
+  }, [job, navigate]);
+
+  if (!job) return null;
 
   const visitFee = job.visitingFee || 50;
   const partsSum = parts.reduce((s, p) => s + (Number(p.cost) || 0), 0);
@@ -31,11 +46,20 @@ export default function ProviderQuote() {
   function addPart() {
     const name = partName.trim();
     const cost = parseInt(partCost, 10);
-    if (!name)     { toast.warn('Enter part or material name.'); return; }
-    if (!(cost > 0)){ toast.warn('Enter a valid part cost.'); return; }
-    setParts(ps => [...ps, { name, cost }]);
+    if (!name) { toast.warn('Enter part or material name.'); return; }
+    if (!(cost > 0)) { toast.warn('Enter a valid part cost.'); return; }
+    if (partType === 'generic' && cost > partAiCap.max) {
+      toast.warn(`Generic spare price (${fmt(cost)}) cannot exceed AI fair estimate cap (${fmt(partAiCap.max)}).`);
+      return;
+    }
+    setParts(ps => [...ps, { name, cost, type: partType }]);
     setPartName('');
     setPartCost('');
+  }
+
+  function addCatalogPart(prod) {
+    setParts(ps => [...ps, { name: `${prod.name} (${prod.code})`, cost: prod.price, type: prod.type, code: prod.code, verified: prod.fixmateVerified }]);
+    toast.success(`Added verified product: ${prod.name}`);
   }
 
   function removePart(idx) {
@@ -45,8 +69,8 @@ export default function ProviderQuote() {
   function addRevisionItem() {
     const reason = revisionReason.trim();
     const cost = parseInt(revisionCost, 10);
-    if (!reason)   { toast.warn('Enter reason for revision (e.g. Broken valve detected during repair).'); return; }
-    if (!(cost > 0)){ toast.warn('Enter revision extra cost.'); return; }
+    if (!reason) { toast.warn('Enter reason for revision (e.g. Broken valve detected during repair).'); return; }
+    if (!(cost > 0)) { toast.warn('Enter revision extra cost.'); return; }
     setAddOns(as => [...as, { name: reason, cost, note: `Revision ${(job.revisions?.length || 0) + 1} of 3` }]);
     setRevisionReason('');
     setRevisionCost('');
@@ -65,7 +89,7 @@ export default function ProviderQuote() {
       newRevisions.push({
         reason: addOns[addOns.length - 1].name,
         amount: addOns[addOns.length - 1].cost,
-        at: Date.now()
+        at: Date.now(),
       });
     }
 
@@ -94,28 +118,30 @@ export default function ProviderQuote() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: '100%' }}>
-      <TopBar title={isRevision ? "Add Change Order / Revision" : "Build Transparent Quote"} back backTo={`/provider/job/${jobId}`} />
+      <TopBar title={isRevision ? 'Add Change Order / Revision' : 'Build Transparent Quote'} back backTo={`/provider/job/${jobId}`} />
 
-      <div className="body screen-enter" style={{ paddingBottom: 32 }}>
-        {/* Diagnosis summary */}
+      <div className="body screen-enter" style={{ paddingBottom: 32, display: 'flex', flexDirection: 'column', gap: 14 }}>
         {job.diagnosis && (
-          <div style={{ padding: '12px 14px', background: '#EFF6FF', borderRadius: 8, marginBottom: 16, borderLeft: '4px solid var(--blue)' }}>
-            <strong style={{ fontSize: 13, color: 'var(--blue)', display: 'block', marginBottom: 2 }}>Diagnosis Summary</strong>
-            <span style={{ fontSize: 13, color: 'var(--text)' }}>{job.diagnosis}</span>
-          </div>
+          <Banner
+            status="info"
+            title="Diagnosis Summary"
+            description={job.diagnosis}
+          />
         )}
 
         {/* Line Items Card */}
-        <div className="prov-card" style={{ padding: '14px 16px', marginBottom: 16 }}>
-          <p className="section-title" style={{ margin: '0 0 10px', fontSize: 13 }}>Quote Breakdown</p>
+        <Card padding={3.5} elevation="low">
+          <Heading level={4} style={{ margin: '0 0 10px', fontSize: 14 }}>Quote Breakdown</Heading>
 
           {/* Visiting fee */}
           <div className="line-item" style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
             <div className="li-label">
               <strong>Visiting / Inspection Fee</strong>
-              <span style={{ fontSize: 11, color: 'var(--green)' }}>✓ Fixed &amp; Standard</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--green)' }}>
+                <CheckCircle2 size={12} /> Fixed &amp; Standard
+              </span>
             </div>
-            <div className="li-value" style={{ fontWeight: 600 }}>{fmt(visitFee)}</div>
+            <div className="li-value" style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{fmt(visitFee)}</div>
           </div>
 
           {/* Parts */}
@@ -126,13 +152,15 @@ export default function ProviderQuote() {
                 <span style={{ fontSize: 11, color: 'var(--gray)' }}>Replacement Part</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span className="li-value" style={{ fontWeight: 600 }}>{fmt(p.cost)}</span>
-                <button 
+                <span className="li-value" style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{fmt(p.cost)}</span>
+                <button
+                  type="button"
                   onClick={() => removePart(i)}
-                  style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--red)', fontSize: 18, lineHeight: 1 }}
+                  style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--red)', display: 'flex', padding: 2 }}
                   title="Remove part"
+                  aria-label={`Remove ${p.name}`}
                 >
-                  ×
+                  <X size={16} />
                 </button>
               </div>
             </div>
@@ -146,13 +174,15 @@ export default function ProviderQuote() {
                 <span style={{ fontSize: 11, color: 'var(--blue)' }}>{a.note || 'Change Order'}</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span className="li-value" style={{ fontWeight: 600, color: 'var(--blue)' }}>{fmt(a.cost)}</span>
-                <button 
+                <span className="li-value" style={{ fontWeight: 600, color: 'var(--blue)', fontVariantNumeric: 'tabular-nums' }}>{fmt(a.cost)}</span>
+                <button
+                  type="button"
                   onClick={() => removeAddOn(i)}
-                  style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--red)', fontSize: 18, lineHeight: 1 }}
+                  style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--red)', display: 'flex', padding: 2 }}
                   title="Remove add-on"
+                  aria-label={`Remove ${a.name}`}
                 >
-                  ×
+                  <X size={16} />
                 </button>
               </div>
             </div>
@@ -170,72 +200,134 @@ export default function ProviderQuote() {
                 type="number"
                 min="0"
                 step="50"
+                aria-label="Labour charge in rupees"
                 value={labour}
                 onChange={e => setLabour(e.target.value)}
                 style={{
-                  width: 90, textAlign: 'right', padding: '6px 8px',
-                  border: '1.5px solid var(--border)', borderRadius: 6,
-                  fontFamily: 'inherit', fontSize: 14, fontWeight: 600
+                  width: 90,
+                  textAlign: 'right',
+                  padding: '6px 8px',
+                  border: '1.5px solid var(--border)',
+                  borderRadius: 6,
+                  fontFamily: 'inherit',
+                  fontSize: 14,
+                  fontWeight: 600,
+                  fontVariantNumeric: 'tabular-nums',
                 }}
               />
             </div>
           </div>
 
-          {/* Running Total */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 14 }}>
-            <strong style={{ fontSize: 16 }}>Total Payable</strong>
-            <strong style={{ fontSize: 20, color: 'var(--blue)' }}>{fmt(total)}</strong>
+          <Divider style={{ margin: '10px 0 12px' }} />
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text size="md" weight="bold">Total Payable</Text>
+            <Text size="xl" weight="bold" hasTabularNumbers style={{ color: 'var(--blue)' }}>{fmt(total)}</Text>
           </div>
-          {/* Bill clarity: the customer must accept before work proceeds.
-              Diagnosis-gated so a bare revision quote without a diagnosis
-              does not carry a line about a flow that does not apply. */}
           {job.diagnosis && (
-            <p style={{ fontSize: 12, color: 'var(--gray)', margin: '10px 0 0', lineHeight: 1.5 }}>
+            <Text type="supporting" size="xs" display="block" style={{ marginTop: 10, lineHeight: 1.5 }}>
               This bill will be sent to the customer — work proceeds only after they accept it.
-            </p>
+            </Text>
           )}
-        </div>
+        </Card>
 
         {/* Add Part Section */}
-        <div className="prov-card" style={{ marginBottom: 16 }}>
-          <p className="section-title" style={{ margin: '0 0 10px', fontSize: 13 }}>+ Add Part / Material</p>
-          <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+        <Card padding={3} elevation="low">
+          <Heading level={4} style={{ margin: '0 0 8px', fontSize: 14 }}>Add Part / Material</Heading>
+          {verifiedCatalog.length > 0 && (
+            <div style={{ marginBottom: 10 }}>
+              <Text type="supporting" size="xs" display="block" style={{ marginBottom: 6 }}>
+                Quick-add from your FixMate-verified catalog:
+              </Text>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {verifiedCatalog.map(prod => (
+                  <button
+                    key={prod.id}
+                    type="button"
+                    onClick={() => addCatalogPart(prod)}
+                    style={{
+                      border: '1px solid var(--border)',
+                      background: 'var(--blue-50)',
+                      color: 'var(--blue-dark, var(--blue))',
+                      borderRadius: 8,
+                      padding: '5px 9px',
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    + {prod.name} · {fmt(prod.price)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+            {[
+              { id: 'generic', label: `Loose / Generic (AI Cap ${fmt(partAiCap.max)})` },
+              { id: 'branded', label: 'Branded Spare' },
+            ].map(t => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setPartType(t.id)}
+                style={{
+                  flex: 1,
+                  padding: '6px 8px',
+                  borderRadius: 6,
+                  border: partType === t.id ? '1.5px solid var(--blue)' : '1px solid var(--border)',
+                  background: partType === t.id ? 'var(--blue-50)' : '#fff',
+                  color: partType === t.id ? 'var(--blue-dark, var(--blue))' : 'var(--gray)',
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
             <input
               type="text"
               placeholder="e.g. Capacitor 35uF, Copper Pipe"
+              aria-label="Part name"
               value={partName}
               onChange={e => setPartName(e.target.value)}
-              style={{ flex: 2, minWidth: 0, padding: '8px 10px', borderRadius: 6, border: '1px solid var(--border)', fontSize: 13, boxSizing: 'border-box' }}
+              style={{ flex: '2 1 150px', minWidth: 0, padding: '8px 10px', borderRadius: 6, border: '1px solid var(--border)', fontSize: 16, boxSizing: 'border-box' }}
             />
             <input
               type="number"
-              placeholder="Cost (₹)"
+              placeholder={partType === 'generic' ? `Max ₹${partAiCap.max}` : 'Cost (₹)'}
+              aria-label="Part cost in rupees"
               value={partCost}
               onChange={e => setPartCost(e.target.value)}
-              style={{ flex: 1, minWidth: 0, padding: '8px 10px', borderRadius: 6, border: '1px solid var(--border)', fontSize: 13, boxSizing: 'border-box' }}
+              style={{ flex: '1 1 100px', minWidth: 0, padding: '8px 10px', borderRadius: 6, border: '1px solid var(--border)', fontSize: 16, boxSizing: 'border-box' }}
               onKeyDown={e => e.key === 'Enter' && addPart()}
             />
           </div>
-          <button 
+          <Button
             type="button"
-            className="btn btn-outline btn-sm" 
-            style={{ width: '100%' }}
+            variant="secondary"
+            size="sm"
+            width="100%"
+            icon={<Plus size={15} />}
+            label="Add Line Item"
             onClick={addPart}
-          >
-            + Add Line Item
-          </button>
-        </div>
+          />
+        </Card>
 
         {/* Change Order Section */}
-        <div className="prov-card" style={{ marginBottom: 20 }}>
-          <p className="section-title" style={{ margin: '0 0 6px', fontSize: 13 }}>+ Add Change Order (Discovered During Work)</p>
-          <span className="muted" style={{ display: 'block', fontSize: 12, marginBottom: 10 }}>
+        <Card padding={3} elevation="low">
+          <Heading level={4} style={{ margin: '0 0 4px', fontSize: 14 }}>Add Change Order (Discovered During Work)</Heading>
+          <Text type="supporting" size="xs" display="block" style={{ marginBottom: 10 }}>
             Transparent revision flow. Customer must accept or reject this addition before work proceeds.
-          </span>
+          </Text>
           <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
             <input
               type="text"
               placeholder="Reason (e.g. Hidden wiring burnt)"
+              aria-label="Change order reason"
               value={revisionReason}
               onChange={e => setRevisionReason(e.target.value)}
               style={{ flex: 2, minWidth: 0, padding: '8px 10px', borderRadius: 6, border: '1px solid var(--border)', fontSize: 13, boxSizing: 'border-box' }}
@@ -243,31 +335,33 @@ export default function ProviderQuote() {
             <input
               type="number"
               placeholder="Extra (₹)"
+              aria-label="Change order cost in rupees"
               value={revisionCost}
               onChange={e => setRevisionCost(e.target.value)}
               style={{ flex: 1, minWidth: 0, padding: '8px 10px', borderRadius: 6, border: '1px solid var(--border)', fontSize: 13, boxSizing: 'border-box' }}
               onKeyDown={e => e.key === 'Enter' && addRevisionItem()}
             />
           </div>
-          <button 
+          <Button
             type="button"
-            className="btn btn-outline btn-sm" 
-            style={{ width: '100%' }}
+            variant="secondary"
+            size="sm"
+            width="100%"
+            icon={<Plus size={15} />}
+            label="Add Change Order"
             onClick={addRevisionItem}
-          >
-            + Add Change Order
-          </button>
-        </div>
+          />
+        </Card>
 
-        <button 
-          className="btn btn-primary" 
+        <Button
+          variant="primary"
+          size="lg"
+          width="100%"
+          isLoading={submitting}
+          icon={<Send size={17} />}
+          label={submitting ? 'Submitting...' : `Submit Quote (${fmt(total)}) to Customer`}
           onClick={submitQuote}
-          disabled={submitting}
-          style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
-        >
-          <span className="material-symbols-outlined">send</span>
-          {submitting ? 'Submitting...' : `Submit Quote (${fmt(total)}) to Customer`}
-        </button>
+        />
       </div>
     </div>
   );

@@ -1,5 +1,29 @@
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import {
+  Ambulance,
+  BatteryWarning,
+  Bike,
+  Car,
+  CheckCircle2,
+  Disc,
+  Fuel,
+  LocateFixed,
+  Phone,
+  ShieldAlert,
+  Siren,
+  Truck,
+  Wrench,
+  Zap,
+} from 'lucide-react';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { ClickableCard } from '@astryxdesign/core/ClickableCard';
+import { Divider } from '@astryxdesign/core/Divider';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { TextInput } from '@astryxdesign/core/TextInput';
 import { createJob } from '../../store';
 import TopBar from '../../components/TopBar';
 import { useToast } from '../../context/ToastContext';
@@ -10,19 +34,19 @@ export default function Emergency() {
   const location  = useLocation();
   const toast     = useToast();
 
-  const [vehicle, setVehicle] = useState('car'); // 'bike' | 'car'
+  const [vehicle, setVehicle] = useState('car');
   const [selectedIssue, setSelectedIssue] = useState('');
   const [towDestination, setTowDestination] = useState('Nearest authorized workshop');
   const [showSafetyModal, setShowSafetyModal] = useState(false);
-  const [geoLoc, setGeoLoc] = useState(null); // {lat, lng} resolved for hospital search
+  const [geoLoc, setGeoLoc] = useState(null);
 
   const issues = [
-    { id: 'Battery dead',    label: 'Battery Dead',    icon: 'battery_alert',    desc: 'Jumpstart or battery check' },
-    { id: 'Tyre puncture',   label: 'Tyre Puncture',   icon: 'tire_repair',      desc: 'Stepney change or puncture fix' },
-    { id: 'Fuel out',        label: 'Ran Out of Fuel', icon: 'local_gas_station',desc: 'Tow to petrol pump — no fuel delivery' },
-    { id: 'Towing',          label: 'Towing Needed',   icon: 'local_shipping',   desc: 'Flatbed or chain tow to garage' },
-    { id: 'Engine fault',    label: 'Engine Breakdown',icon: 'build',            desc: 'Overheating, clutch, or starting issue' },
-    { id: 'Collision / SOS', label: 'Collision / SOS', icon: 'e911_emergency',   desc: 'Accident or active danger' },
+    { id: 'Battery dead',    label: 'Battery Dead',     Icon: BatteryWarning, desc: 'Jumpstart or battery check' },
+    { id: 'Tyre puncture',   label: 'Tyre Puncture',    Icon: Disc,           desc: 'Stepney change or puncture fix' },
+    { id: 'Fuel out',        label: 'Ran Out of Fuel',  Icon: Fuel,           desc: 'Tow to petrol pump — no fuel delivery' },
+    { id: 'Towing',          label: 'Towing Needed',    Icon: Truck,          desc: 'Flatbed or chain tow to garage' },
+    { id: 'Engine fault',    label: 'Engine Breakdown', Icon: Wrench,         desc: 'Overheating, clutch, or starting issue' },
+    { id: 'Collision / SOS', label: 'Collision / SOS',  Icon: Siren,          desc: 'Accident or active danger' },
   ];
 
   function handleSelectIssue(issueId) {
@@ -71,171 +95,217 @@ export default function Emergency() {
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: '100%' }}>
       <TopBar title="Roadside Assistance" back backTo="/home" />
 
-      <div className="body screen-enter" style={{ paddingBottom: 32 }}>
-        {/* Safety Boundary Banner */}
-        <div style={{
-          padding: '12px 14px', borderRadius: 8, background: '#FEE2E2',
-          border: '1px solid #EF4444', marginBottom: 16,
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span className="material-symbols-outlined" style={{ color: '#DC2626', fontSize: 22 }}>
-              emergency
-            </span>
-            <div style={{ fontSize: 12, color: '#991B1B' }}>
-              <strong>Accident or physical injury?</strong>
-              <div style={{ fontSize: 11 }}>Do not wait for mechanic — call 112 immediately.</div>
-            </div>
-          </div>
-          <a
-            href="tel:112"
-            style={{
-              padding: '6px 10px', borderRadius: 6, background: '#DC2626', color: '#fff',
-              fontSize: 11, fontWeight: 700, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4
-            }}
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: 14 }}>call</span> 112
-          </a>
-        </div>
-
-        {/* Vehicle Selection */}
-        <p className="section-title">Select Your Vehicle</p>
-        <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-          {[
-            { id: 'bike', label: '2-Wheeler (Bike/Scooter)', icon: 'two_wheeler' },
-            { id: 'car',  label: '4-Wheeler (Car/SUV)',     icon: 'directions_car' },
-          ].map(v => (
-            <div
-              key={v.id}
-              onClick={() => setVehicle(v.id)}
+      <div className="body screen-enter" style={{ paddingBottom: 32, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <Banner
+          status="error"
+          icon={<ShieldAlert size={18} />}
+          title="Accident or physical injury?"
+          description="Do not wait for a mechanic — call 112 immediately."
+          endContent={
+            <a
+              href="tel:112"
               style={{
-                flex: 1, padding: '12px', borderRadius: 8, textAlign: 'center', cursor: 'pointer',
-                border: vehicle === v.id ? '2px solid var(--blue)' : '1px solid var(--border)',
-                background: vehicle === v.id ? '#EFF6FF' : '#fff'
+                padding: '6px 10px',
+                borderRadius: 6,
+                background: 'var(--red)',
+                color: '#fff',
+                fontSize: 12,
+                fontWeight: 700,
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
               }}
             >
-              <span className="material-symbols-outlined" style={{ fontSize: 28, color: vehicle === v.id ? 'var(--blue)' : 'var(--gray)' }}>
-                {v.icon}
-              </span>
-              <strong style={{ display: 'block', fontSize: 12, marginTop: 4 }}>{v.label}</strong>
-            </div>
-          ))}
+              <Phone size={13} /> 112
+            </a>
+          }
+        />
+
+        {/* Vehicle Selection */}
+        <div>
+          <p className="section-title" style={{ marginBottom: 8 }}>Select Your Vehicle</p>
+          <div style={{ display: 'flex', gap: 10 }}>
+            {[
+              { id: 'bike', label: '2-Wheeler (Bike/Scooter)', Icon: Bike },
+              { id: 'car',  label: '4-Wheeler (Car/SUV)',      Icon: Car },
+            ].map(v => {
+              const Icon = v.Icon;
+              const isSelected = vehicle === v.id;
+              return (
+                <ClickableCard
+                  key={v.id}
+                  padding={3}
+                  variant={isSelected ? 'blue' : 'default'}
+                  elevation="low"
+                  onClick={() => setVehicle(v.id)}
+                  style={{ flex: 1, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}
+                >
+                  <Icon size={26} style={{ color: isSelected ? 'var(--blue)' : 'var(--muted)' }} />
+                  <Text size="xs" weight="bold" justify="center">{v.label}</Text>
+                </ClickableCard>
+              );
+            })}
+          </div>
         </div>
 
         {/* Breakdown Issue Grid */}
-        <p className="section-title">What is the Issue?</p>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
-          {issues.map(o => (
-            <div
-              key={o.id}
-              onClick={() => handleSelectIssue(o.id)}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 8,
-                border: selectedIssue === o.id ? '2px solid var(--blue)' : '1px solid var(--border)',
-                background: selectedIssue === o.id ? '#EFF6FF' : '#fff', cursor: 'pointer'
-              }}
-            >
-              <div style={{
-                width: 40, height: 40, borderRadius: 8,
-                background: o.id === 'Collision / SOS' ? '#FEE2E2' : 'var(--blue-50)',
-                color: o.id === 'Collision / SOS' ? '#DC2626' : 'var(--blue)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center'
-              }}>
-                <span className="material-symbols-outlined" style={{ fontSize: 22 }}>{o.icon}</span>
-              </div>
-              <div style={{ flex: 1 }}>
-                <strong style={{ fontSize: 14, display: 'block', color: 'var(--text)' }}>{o.label}</strong>
-                <span style={{ fontSize: 11, color: 'var(--gray)' }}>{o.desc}</span>
-              </div>
-              {selectedIssue === o.id && (
-                <span className="material-symbols-outlined" style={{ color: 'var(--blue)', fontSize: 20 }}>check_circle</span>
-              )}
-            </div>
-          ))}
+        <div>
+          <p className="section-title" style={{ marginBottom: 8 }}>What is the Issue?</p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {issues.map(o => {
+              const Icon = o.Icon;
+              const isSelected = selectedIssue === o.id;
+              const isSos = o.id === 'Collision / SOS';
+              return (
+                <ClickableCard
+                  key={o.id}
+                  padding={2.5}
+                  variant={isSelected ? 'blue' : isSos ? 'red' : 'default'}
+                  elevation="low"
+                  onClick={() => handleSelectIssue(o.id)}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: 10,
+                        background: isSos ? 'rgba(220,38,38,0.12)' : 'var(--blue-50)',
+                        color: isSos ? 'var(--red)' : 'var(--blue)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Icon size={20} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <Text size="sm" weight="bold" display="block">{o.label}</Text>
+                      <Text type="supporting" size="xs" display="block">{o.desc}</Text>
+                    </div>
+                    {isSelected && <CheckCircle2 size={20} style={{ color: 'var(--blue)', flexShrink: 0 }} />}
+                  </div>
+                </ClickableCard>
+              );
+            })}
+          </div>
         </div>
 
         {/* Specific logic for Fuel out or Towing */}
         {(selectedIssue === 'Fuel out' || selectedIssue === 'Towing') && (
-          <div className="prov-card" style={{ marginBottom: 16, background: '#F8FAFC' }}>
-            <strong style={{ fontSize: 13, display: 'block', marginBottom: 4 }}>
-              {selectedIssue === 'Fuel out' ? '⛽ Tow Destination (Nearest Petrol Pump)' : 'Towing Destination'}
-            </strong>
+          <Card padding={3} variant="muted" elevation="none">
+            <Heading level={4} style={{ margin: '0 0 8px', fontSize: 14 }}>
+              {selectedIssue === 'Fuel out' ? 'Tow Destination (Nearest Petrol Pump)' : 'Towing Destination'}
+            </Heading>
             {selectedIssue === 'Fuel out' && (
-              <p style={{ margin: '0 0 8px', fontSize: 11, color: 'var(--gray)', lineHeight: 1.4 }}>
-                ⚠️ FixMate does <strong>not deliver fuel</strong>. We tow your vehicle to the nearest licensed petrol pump (HP / IndianOil / BPCL). Towing fee ₹99 applies.
-              </p>
+              <div style={{ marginBottom: 10 }}>
+                <Banner
+                  status="warning"
+                  title="Towing only — no fuel delivery"
+                  description="FixMate does not deliver fuel. We tow your vehicle to the nearest licensed petrol pump (HP / IndianOil / BPCL). ₹99 towing fee applies."
+                />
+              </div>
             )}
-            <input
+            <TextInput
               type="text"
+              label="Destination address"
+              isLabelHidden
               placeholder={selectedIssue === 'Fuel out' ? 'e.g. Nearest petrol pump (HP / IndianOil / BPCL)' : 'e.g. Nearest Authorized Service Center, or Garage Address'}
               value={towDestination}
-              onChange={e => setTowDestination(e.target.value)}
-              style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid var(--border)', fontSize: 13 }}
+              onChange={val => setTowDestination(val)}
+              width="100%"
             />
-          </div>
+          </Card>
         )}
 
-        {/* Dispatch Action */}
-        <button
-          className="btn btn-primary"
-          onClick={handleDispatch}
-          disabled={!selectedIssue}
-          style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '14px' }}
-        >
-          <span className="material-symbols-outlined">bolt</span>
-          Dispatch Nearest Roadside Mechanic ({selectedIssue === 'Towing' || selectedIssue === 'Fuel out' ? '₹99 Towing Fee' : '₹50 Visiting Fee'})
-        </button>
-
-        <p className="muted" style={{ textAlign: 'center', marginTop: 10, fontSize: 11, lineHeight: 1.4 }}>
-          {selectedIssue === 'Towing' || selectedIssue === 'Fuel out'
-            ? 'Towing Fee: ₹99 applies when service is accepted, or ₹199 if declined after on-site inspection.'
-            : 'Live GPS location shared with technician immediately upon dispatch.'}
-        </p>
+        <div>
+          <Button
+            variant="primary"
+            size="lg"
+            width="100%"
+            isDisabled={!selectedIssue}
+            icon={<Zap size={18} />}
+            label={`Dispatch Nearest Roadside Mechanic (${selectedIssue === 'Towing' || selectedIssue === 'Fuel out' ? '₹99 Towing Fee' : '₹50 Visiting Fee'})`}
+            onClick={handleDispatch}
+          />
+          <Text type="supporting" size="xs" justify="center" display="block" style={{ marginTop: 10, lineHeight: 1.45 }}>
+            {selectedIssue === 'Towing' || selectedIssue === 'Fuel out'
+              ? 'Towing Fee: ₹99 applies when service is accepted, or ₹199 if declined after on-site inspection.'
+              : 'Live GPS location shared with technician immediately upon dispatch.'}
+          </Text>
+        </div>
       </div>
 
       {/* Emergency Collision / SOS Modal */}
       {showSafetyModal && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          padding: 20, zIndex: 1000
-        }}>
-          <div style={{
-            background: '#fff', borderRadius: 12, padding: 22, maxWidth: 360, width: '100%',
-            textAlign: 'center', boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
-            maxHeight: '90vh', overflowY: 'auto'
-          }}>
-            <div style={{
-              width: 54, height: 54, borderRadius: '50%', background: '#FEE2E2', color: '#DC2626',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px'
-            }}>
-              <span className="material-symbols-outlined" style={{ fontSize: 32 }}>e911_emergency</span>
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+            zIndex: 1000,
+          }}
+        >
+          <Card
+            padding={5}
+            elevation="high"
+            style={{
+              maxWidth: 370,
+              width: '100%',
+              textAlign: 'center',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+            }}
+          >
+            <div
+              style={{
+                width: 54,
+                height: 54,
+                borderRadius: '50%',
+                background: '#FEE2E2',
+                color: 'var(--red)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 12px',
+              }}
+            >
+              <Siren size={28} />
             </div>
-            <h3 style={{ margin: '0 0 8px', fontSize: 18, color: '#991B1B' }}>Active Danger or Accident?</h3>
-            <p className="muted" style={{ margin: '0 0 18px', fontSize: 13, lineHeight: 1.5 }}>
+            <Heading level={3} style={{ margin: '0 0 8px', fontSize: 18, color: '#991B1B' }}>
+              Active Danger or Accident?
+            </Heading>
+            <Text type="supporting" size="sm" display="block" style={{ marginBottom: 16, lineHeight: 1.5 }}>
               If anyone is injured or there is risk in live traffic, please reach emergency responders immediately. Repair dispatches cannot assist with medical or collision emergencies.
-            </p>
+            </Text>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
               <a
                 href="tel:112"
-                className="btn btn-primary"
-                style={{ background: '#DC2626', borderColor: '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+                className="btn btn-danger"
+                style={{ textDecoration: 'none' }}
               >
-                <span className="material-symbols-outlined">call</span> Call 112 (National Emergency)
+                <Phone size={16} /> Call 112 (National Emergency)
               </a>
               <a
                 href="tel:108"
                 className="btn btn-outline"
-                style={{ borderColor: '#DC2626', color: '#DC2626', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+                style={{ borderColor: 'var(--red)', color: 'var(--red)', textDecoration: 'none' }}
               >
-                <span className="material-symbols-outlined">medical_services</span> Call 108 (Ambulance)
+                <Ambulance size={16} /> Call 108 (Ambulance)
               </a>
             </div>
 
-            {/* Nearby Hospitals */}
-            <div style={{ textAlign: 'left', marginBottom: 14, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-              <p style={{ fontWeight: 700, fontSize: 12, margin: '0 0 8px', color: 'var(--text)' }}>Nearby hospitals</p>
+            <Divider style={{ margin: '12px 0' }} />
+
+            <div style={{ textAlign: 'left', marginBottom: 14 }}>
+              <Text weight="bold" size="xs" display="block" style={{ marginBottom: 8 }}>Nearby hospitals</Text>
               {(() => {
                 const loc = geoLoc || (location.state?.location?.lat != null ? location.state.location : null);
                 if (loc) {
@@ -243,33 +313,33 @@ export default function Emergency() {
                 }
                 return (
                   <div>
-                    <p style={{ fontSize: 12, color: 'var(--gray)', margin: '0 0 8px' }}>Enable location to see nearby hospitals</p>
-                    <button
-                      className="btn btn-outline"
-                      style={{ fontSize: 12, padding: '6px 12px' }}
+                    <Text type="supporting" size="xs" display="block" style={{ marginBottom: 8 }}>
+                      Enable location to see nearby hospitals
+                    </Text>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={<LocateFixed size={14} />}
+                      label="Use my location"
                       onClick={() => {
                         navigator.geolocation?.getCurrentPosition(
                           pos => setGeoLoc({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
                           () => {}
                         );
                       }}
-                    >
-                      <span className="material-symbols-outlined" style={{ fontSize: 14, verticalAlign: 'middle', marginRight: 4 }}>my_location</span>
-                      Use my location
-                    </button>
+                    />
                   </div>
                 );
               })()}
             </div>
 
-            <button
-              className="btn btn-ghost"
-              style={{ width: '100%', fontSize: 13 }}
+            <Button
+              variant="ghost"
+              width="100%"
+              label="Cancel / Back to Breakdown Service"
               onClick={() => setShowSafetyModal(false)}
-            >
-              Cancel / Back to Breakdown Service
-            </button>
-          </div>
+            />
+          </Card>
         </div>
       )}
     </div>

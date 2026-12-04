@@ -1,172 +1,284 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getJob, saveJob, fmt } from '../../store';
+import { Card } from '@astryxdesign/core/Card';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { Landmark, CreditCard, Wallet, Banknote, Star, Receipt, RotateCcw } from 'lucide-react';
+import { addNotif, getJob, getProvider, getUserById, saveJob, fmt } from '../../store';
 import { useToast } from '../../context/ToastContext';
 import TopBar from '../../components/TopBar';
 import LineItems from '../../components/LineItems';
 import Stars from '../../components/Stars';
+import FixMateReceipt from '../../components/FixMateReceipt';
+
+const METHODS = [
+  { id: 'upi', label: 'UPI', Icon: Landmark },
+  { id: 'card', label: 'Card', Icon: CreditCard },
+  { id: 'wallet', label: 'Wallet', Icon: Wallet },
+  { id: 'cash', label: 'Cash on Spot', Icon: Banknote },
+];
 
 export default function Complete() {
-  const { jobId }   = useParams();
-  const navigate    = useNavigate();
-  const toast       = useToast();
-  const job         = getJob(jobId);
+  const { jobId } = useParams();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const [job, setJob] = useState(() => getJob(jobId));
 
-  const [rating,   setRating]  = useState(0);
-  const [comment,  setComment] = useState('');
-  const [paying,   setPaying]  = useState(false);
-  const [paid,     setPaid]    = useState(false);
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState('');
+  const [paying, setPaying] = useState(false);
+  const [paid, setPaid] = useState(() => job?.status === 'completed' && !!job?.txnId);
+  const [receiptStage, setReceiptStage] = useState(() => (job?.status === 'completed' ? 'complete' : 'processing'));
   const [showRate, setShowRate] = useState(false);
-  const [method,   setMethod]  = useState('upi');
+  const [method, setMethod] = useState(job?.paymentMethod || 'upi');
+  const timersRef = useRef([]);
 
-  if (!job) { navigate('/home'); return null; }
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach(t => clearTimeout(t));
+    };
+  }, []);
+
+  if (!job) {
+    navigate('/home');
+    return null;
+  }
+
+  const provider = getProvider(job.providerId);
+  const customer = job.customerId ? getUserById(job.customerId) : null;
+
+  function triggerPrintSequence() {
+    timersRef.current.forEach(t => clearTimeout(t));
+    setReceiptStage('processing');
+    const t1 = setTimeout(() => setReceiptStage('printing'), 450);
+    const t2 = setTimeout(() => setReceiptStage('complete'), 2300);
+    timersRef.current = [t1, t2];
+  }
 
   async function handlePay() {
     setPaying(true);
-    await new Promise(r => setTimeout(r, 900));
+    setReceiptStage('processing');
+    await new Promise(r => setTimeout(r, 850));
     const txnId = 'TXN' + Date.now().toString(36).toUpperCase();
     const updated = { ...job, status: 'completed', paymentMethod: method, txnId, paidAt: Date.now() };
     saveJob(updated);
+    setJob(updated);
+    if (provider?.userId) {
+      addNotif(provider.userId, {
+        title: 'Payment Done — Upload Work-Done Photo',
+        text: `${customer?.name || 'Customer'} paid ${fmt(job.total)} (${method.toUpperCase()}) for ${job.item}. Upload final work-done photo on job details.`,
+      });
+    }
     setPaying(false);
     setPaid(true);
-    toast.success('Payment successful! Please rate your experience.');
-    setShowRate(true); // auto-prompt rating modal
+    setReceiptStage('printing');
+    toast.success('Payment successful! Printing your FixMate receipt.');
+
+    const tComplete = setTimeout(() => {
+      setReceiptStage('complete');
+    }, 1850);
+    const tRate = setTimeout(() => {
+      setShowRate(true);
+    }, 2600);
+    timersRef.current = [tComplete, tRate];
   }
 
   function submitRating() {
     if (rating > 0) {
-      const updated = getJob(jobId);
-      if (updated) saveJob({ ...updated, rating, reviewComment: comment.trim() });
+      const latest = getJob(jobId);
+      if (latest) {
+        const saved = saveJob({ ...latest, rating, reviewComment: comment.trim() });
+        setJob(saved);
+      }
       toast.success('Thank you for your review!');
     }
     setShowRate(false);
   }
 
-  const METHODS = [
-    { id:'upi',    label:'UPI',           icon:'account_balance' },
-    { id:'card',   label:'Card',          icon:'credit_card' },
-    { id:'wallet', label:'Wallet',        icon:'account_balance_wallet' },
-    { id:'cash',   label:'Cash on Spot',  icon:'payments' },
-  ];
-
-  if (paid && !showRate) {
-    return (
-      <div style={{ display:'flex', flexDirection:'column', flex:1 }}>
-        <TopBar title="Payment successful" back={false} />
-        <div className="body body-center screen-enter">
-          <div className="big-icon">
-            <span className="material-symbols-outlined">check_circle</span>
-          </div>
-          <h2 style={{ margin:'0 0 6px' }}>Payment confirmed!</h2>
-          <p className="muted">Transaction ID: <strong>{job.txnId || ('TXN' + jobId.slice(-8).toUpperCase())}</strong></p>
-          <p className="muted" style={{ marginTop:4 }}>Amount: <strong>{fmt(job.total)}</strong> · Method: <span style={{ textTransform:'uppercase' }}>{job.paymentMethod || 'UPI'}</span></p>
-          <button className="btn btn-primary" style={{ marginTop:24, maxWidth:280 }}
-            onClick={() => navigate(`/job/${jobId}`)}>
-            <span className="material-symbols-outlined">receipt_long</span> View Official Invoice
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div style={{ display:'flex', flexDirection:'column', flex:1 }}>
-      <TopBar title="Job complete — pay" back={false} />
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+      <TopBar title={paid ? 'Payment & Receipt' : 'Job complete — pay'} back={false} />
 
       <div className="body screen-enter">
-        <div className="banner ok" style={{ display:'block', marginBottom:16 }}>
-          ✅ Repair completed. Please review and pay.
-        </div>
-
-        <p className="section-title">Final bill</p>
-        <LineItems
-          visitingFee={job.visitingFee}
-          parts={job.parts || []}
-          labour={job.labour || 0}
-          addOns={job.addOns || []}
-          total={job.total}
-        />
-
-        <p className="section-title" style={{ marginTop: 16 }}>Payment Method</p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10, marginBottom: 16 }}>
-          {METHODS.map(m => (
-            <div key={m.id}
-              className="item-card"
-              style={{
-                border: method === m.id ? '2px solid var(--blue)' : '1.5px solid var(--border)',
-                background: method === m.id ? 'var(--blue-light)' : 'var(--surface)',
-                padding: '12px 8px'
-              }}
-              onClick={() => setMethod(m.id)}>
-              <span className="material-symbols-outlined" style={{ color: 'var(--blue)' }}>{m.icon}</span>
-              <span className="label" style={{ fontWeight: method === m.id ? 700 : 500 }}>{m.label}</span>
+        {paid ? (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 }}>
+            <div style={{ width: '100%' }}>
+              <Banner
+                status="success"
+                title="Payment confirmed"
+                description={`Paid ${fmt(job.total)} via ${(job.paymentMethod || method).toUpperCase()} · Protected by 30-day FixMate Escrow.`}
+              />
             </div>
-          ))}
-        </div>
 
-        {/* Rating modal — slides up automatically after payment */}
+            <FixMateReceipt
+              job={job}
+              provider={provider}
+              customerName={customer?.name}
+              stage={receiptStage}
+              statusLabel={
+                receiptStage === 'processing'
+                  ? `Confirming ${(job.paymentMethod || method).toUpperCase()} payment`
+                  : receiptStage === 'printing'
+                    ? 'Printing your FixMate receipt'
+                    : `Paid ${fmt(job.total)} · Receipt ready`
+              }
+            />
+
+            <div style={{ display: 'flex', gap: 10, width: '100%', maxWidth: 384, flexWrap: 'wrap' }}>
+              <Button
+                label="Replay Print"
+                variant="secondary"
+                icon={<RotateCcw size={16} />}
+                onClick={triggerPrintSequence}
+                style={{ flex: 1 }}
+              />
+              {!job.rating && (
+                <Button
+                  label="Rate Service"
+                  variant="secondary"
+                  icon={<Star size={16} />}
+                  onClick={() => setShowRate(true)}
+                  style={{ flex: 1 }}
+                />
+              )}
+              <Button
+                label="View Official Invoice"
+                variant="primary"
+                icon={<Receipt size={16} />}
+                onClick={() => navigate(`/job/${jobId}`)}
+                style={{ width: '100%' }}
+              />
+            </div>
+          </div>
+        ) : (
+          <>
+            <Banner
+              status="success"
+              title="Repair completed"
+              description="Review your itemized breakdown below and choose a payment method."
+            />
+
+            <p className="section-title">Final bill</p>
+            <LineItems
+              visitingFee={job.visitingFee}
+              parts={job.parts || []}
+              labour={job.labour || 0}
+              addOns={job.addOns || []}
+              total={job.total}
+            />
+
+            <p className="section-title" style={{ marginTop: 16 }}>Payment method</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginBottom: 20 }}>
+              {METHODS.map(m => {
+                const Icon = m.Icon;
+                const active = method === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className="item-card"
+                    aria-pressed={active}
+                    style={{
+                      borderColor: active ? 'var(--blue)' : 'var(--border)',
+                      background: active ? 'var(--blue-50)' : 'var(--surface)',
+                      boxShadow: active ? '0 0 0 1px var(--blue)' : 'var(--shadow-xs)',
+                      padding: '14px 10px',
+                    }}
+                    onClick={() => setMethod(m.id)}
+                  >
+                    <span className="item-icon">
+                      <Icon size={22} color={active ? 'var(--blue)' : 'var(--text-muted)'} />
+                    </span>
+                    <span className="label" style={{ minHeight: 'auto', fontWeight: active ? 700 : 600 }}>
+                      {m.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {paying && (
+              <div style={{ marginBottom: 20 }}>
+                <FixMateReceipt
+                  job={{ ...job, paymentMethod: method }}
+                  provider={provider}
+                  customerName={customer?.name}
+                  stage="processing"
+                  statusLabel={`Authorizing ${method.toUpperCase()} · ${fmt(job.total)}`}
+                />
+              </div>
+            )}
+
+            <Button
+              label={paying ? 'Processing Payment…' : `Pay ${fmt(job.total)}`}
+              variant="primary"
+              size="lg"
+              width="100%"
+              isLoading={paying}
+              icon={<Banknote size={18} />}
+              onClick={handlePay}
+            />
+          </>
+        )}
+
+        {/* Rating modal — slides up after receipt prints */}
         {showRate && (
-          <div style={{
-            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)',
-            display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
-            zIndex: 1000,
-          }}>
-            <div style={{
-              background: '#fff', borderRadius: '20px 20px 0 0',
-              padding: '28px 24px 40px', width: '100%', maxWidth: 480,
-              boxShadow: '0 -8px 32px rgba(0,0,0,.18)',
-            }}>
-              <div style={{ textAlign: 'center', marginBottom: 20 }}>
-                <div style={{
-                  width: 56, height: 56, borderRadius: '50%', background: '#EFF6FF',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  margin: '0 auto 12px',
-                }}>
-                  <span className="material-symbols-outlined" style={{ fontSize: 30, color: 'var(--blue)' }}>star</span>
+          <div
+            role="dialog"
+            aria-label="Rate your experience"
+            style={{
+              position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)',
+              display: 'flex', alignItems: 'flex-end', justifyContent: 'center', zIndex: 1000,
+            }}
+          >
+            <Card padding={6} elevation="high" style={{ width: '100%', maxWidth: 480, borderRadius: '20px 20px 0 0' }}>
+              <div style={{ textAlign: 'center', marginBottom: 16 }}>
+                <div
+                  style={{
+                    width: 52, height: 52, borderRadius: '50%', background: 'var(--blue-50)',
+                    border: '1px solid var(--blue-tint)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px',
+                  }}
+                >
+                  <Star size={24} color="var(--blue)" />
                 </div>
-                <h3 style={{ margin: '0 0 4px', fontSize: 18 }}>How was your experience?</h3>
-                <p className="muted" style={{ margin: 0, fontSize: 13 }}>Your rating helps us keep quality high</p>
+                <Heading level={3} justify="center" style={{ fontSize: 18, margin: '0 0 4px' }}>
+                  How was your experience?
+                </Heading>
+                <Text type="supporting" size="sm">
+                  Your rating helps keep local service quality verified.
+                </Text>
               </div>
 
               <Stars initial={0} onChange={setRating} />
 
               <textarea
-                placeholder="Leave a comment (optional) — e.g. very professional, arrived on time"
+                placeholder="Leave a comment (optional) — e.g. arrived on time and explained the fix"
                 value={comment}
                 onChange={e => setComment(e.target.value)}
                 style={{
-                  width: '100%', marginTop: 16, padding: '10px 12px', borderRadius: 8,
-                  border: '1px solid var(--border)', fontSize: 13, resize: 'none', minHeight: 72,
-                  fontFamily: 'inherit', boxSizing: 'border-box',
+                  width: '100%', marginTop: 12, padding: '10px 12px', borderRadius: 10,
+                  border: '1px solid var(--border)', fontSize: 13.5, resize: 'none', minHeight: 76,
+                  fontFamily: 'inherit', boxSizing: 'border-box', background: 'var(--surface)', color: 'var(--text)',
                 }}
               />
 
               <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-                <button className="btn btn-ghost" style={{ flex: 1, fontSize: 13 }} onClick={submitRating}>
-                  Skip
-                </button>
-                <button
-                  className="btn btn-primary"
-                  style={{ flex: 2 }}
+                <Button label="Skip" variant="ghost" onClick={submitRating} style={{ flex: 1 }} />
+                <Button
+                  label="Submit Review"
+                  variant="primary"
+                  isDisabled={rating === 0}
+                  icon={<Star size={16} />}
                   onClick={submitRating}
-                  disabled={rating === 0}
-                >
-                  <span className="material-symbols-outlined">star</span>
-                  Submit Review
-                </button>
+                  style={{ flex: 2 }}
+                />
               </div>
-            </div>
+            </Card>
           </div>
         )}
-
-        <button
-          className={`btn btn-primary${paying?' loading':''}`}
-          onClick={handlePay}
-          disabled={paying}
-          style={{ fontSize:16 }}
-        >
-          {!paying && <><span className="material-symbols-outlined">payments</span> Pay {fmt(job.total)}</>}
-        </button>
       </div>
     </div>
   );

@@ -1,4 +1,10 @@
 import { useNavigate } from 'react-router-dom';
+import { Card } from '@astryxdesign/core/Card';
+import { Avatar, AvatarStatusDot } from '@astryxdesign/core/Avatar';
+import { Badge } from '@astryxdesign/core/Badge';
+import { Button } from '@astryxdesign/core/Button';
+import { Text } from '@astryxdesign/core/Text';
+import { ExternalLink, ShieldCheck, BadgeCheck, Briefcase, Clock, Star } from 'lucide-react';
 import { distLabel } from '../store';
 
 export default function ProviderCard({ provider: p, compact = false }) {
@@ -7,42 +13,58 @@ export default function ProviderCard({ provider: p, compact = false }) {
   const dist = p.distKm ? distLabel(p.distKm) : null;
 
   return (
-    <div className="prov-card">
-      <div className="prov-top">
-        <div className="avatar avatar-lg" style={{ cursor: 'pointer' }}
-          onClick={() => navigate(`/provider-profile/${p.id}`)}>
-          {p.init}
-        </div>
-        <div style={{ flex: 1 }}>
-          <h3 style={{ cursor: 'pointer' }} onClick={() => navigate(`/provider-profile/${p.id}`)}>
+    <Card padding={4} elevation="low" style={{ marginBottom: 16 }}>
+      <div className="prov-top" style={{ marginBottom: compact ? 0 : 12 }}>
+        <Avatar
+          name={p.name}
+          size="lg"
+          status={<AvatarStatusDot variant={p.available ? 'success' : 'neutral'} />}
+          onClick={() => navigate(`/provider-profile/${p.id}`)}
+          tooltip="View provider profile"
+        />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h3
+            style={{ cursor: 'pointer', margin: '0 0 4px', fontSize: 16, fontWeight: 700 }}
+            onClick={() => navigate(`/provider-profile/${p.id}`)}
+          >
             {p.name}
           </h3>
-          <span className="meta">
-            {p.rating > 0 && <>{p.rating} ★ ({p.totalJobs} jobs){dist ? ` · ${dist}` : ''}</>}
-          </span>
+          {p.rating > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', color: 'var(--text-muted)', fontSize: 12.5 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 700, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
+                <Star size={13} fill="#F59E0B" color="#F59E0B" />
+                {p.rating}
+              </span>
+              <Text type="supporting" size="sm" hasTabularNumbers>
+                ({p.totalJobs} jobs){dist ? ` · ${dist}` : ''}
+              </Text>
+            </div>
+          )}
         </div>
-        <button className="icon-btn" onClick={() => navigate(`/provider-profile/${p.id}`)}
-          aria-label="View provider profile" title="View profile">
-          <span className="material-symbols-outlined" style={{ fontSize: 18 }}>open_in_new</span>
-        </button>
+        <Button
+          label="View provider profile"
+          isIconOnly
+          variant="ghost"
+          size="sm"
+          icon={<ExternalLink size={16} />}
+          onClick={() => navigate(`/provider-profile/${p.id}`)}
+          tooltip="View profile"
+        />
       </div>
 
       {!compact && (
         <>
           <div className="verify-strip">
-            <div className={`verify-chip ${p.verified ? 'yes' : 'no'}`}>
-              <span className="material-symbols-outlined">{p.verified ? 'verified' : 'pending'}</span>
-              {p.verified ? 'FixMate Verified' : 'Verification Pending'}
-            </div>
+            <Badge
+              variant={p.verified ? 'success' : 'neutral'}
+              label={p.verified ? 'FixMate Verified' : 'Verification Pending'}
+              icon={p.verified ? <BadgeCheck size={13} /> : <Clock size={13} />}
+            />
             {p.idVerified && (
-              <div className="verify-chip yes">
-                <span className="material-symbols-outlined">verified_user</span>ID Verified
-              </div>
+              <Badge variant="info" label="ID Verified" icon={<ShieldCheck size={13} />} />
             )}
             {p.bizVerified && (
-              <div className="verify-chip yes">
-                <span className="material-symbols-outlined">business_center</span>Biz Verified
-              </div>
+              <Badge variant="info" label="Biz Verified" icon={<Briefcase size={13} />} />
             )}
           </div>
           <div className="tags" style={{ marginTop: 10 }}>
@@ -52,6 +74,6 @@ export default function ProviderCard({ provider: p, compact = false }) {
           </div>
         </>
       )}
-    </div>
+    </Card>
   );
 }

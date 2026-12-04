@@ -1,38 +1,45 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import MapView, { customerIcon, makeProviderIcon, reverseGeocode } from '../../components/MapView';
-import { getProviders } from '../../store';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Badge } from '@astryxdesign/core/Badge';
+import { Button } from '@astryxdesign/core/Button';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { List, ListItem } from '@astryxdesign/core/List';
+import { Text } from '@astryxdesign/core/Text';
+import { MapPin, Crosshair, CheckCircle2, Search } from 'lucide-react';
+import MapView, { customerIcon, makeProviderIcon } from '../../components/MapView';
+import { reverseGeocode, searchAddress, getActiveMapCapabilities } from '../../services/mapApi';
+import { getProviders, saveCustomerLocation } from '../../store';
 import TopBar from '../../components/TopBar';
 import Spinner from '../../components/Spinner';
 
-// Mumbai (Thakur Village & Kandivali default)
 const MUMBAI = { lat: 19.2085, lng: 72.8735 };
 
 const POPULAR_KANDIVALI_AREAS = [
   { name: 'Thakur Village', desc: 'Evershine / D-Mart', lat: 19.2085, lng: 72.8735 },
   { name: 'Thakur Complex', desc: 'Near Highway', lat: 19.2055, lng: 72.8710 },
   { name: 'Mahavir Nagar', desc: 'Kandivali West', lat: 19.2065, lng: 72.8354 },
-  { name: 'Akurli Road', desc: 'Growel\'s 101', lat: 19.2038, lng: 72.8655 },
+  { name: 'Akurli Road', desc: "Growel's 101", lat: 19.2038, lng: 72.8655 },
   { name: 'Charkop Sector 8', desc: 'Kandivali West', lat: 19.2165, lng: 72.8295 },
 ];
 
 export default function LocationPicker() {
-  const navigate  = useNavigate();
-  const location  = useLocation();
-
-  // nextRoute + forward state come from the caller (Request screen)
+  const navigate = useNavigate();
+  const location = useLocation();
   const { nextRoute, forwardState = {} } = location.state || {};
 
-  const [pin,      setPin]      = useState(MUMBAI);
-  const [address,  setAddress]  = useState('Detecting your location…');
-  const [geoState, setGeoState] = useState('detecting'); // detecting | granted | denied | done
-  const [loading,  setLoading]  = useState(true);
+  const [pin, setPin] = useState(MUMBAI);
+  const [address, setAddress] = useState('Detecting your location…');
+  const [geoState, setGeoState] = useState('detecting');
+  const [loading, setLoading] = useState(true);
+  const [searchText, setSearchText] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [searching, setSearching] = useState(false);
   const mapRef = useRef(null);
+  const mapCaps = getActiveMapCapabilities();
 
-  // Provider markers from store (for awareness)
   const providers = getProviders({ available: true }).filter(p => p.lat && p.lng);
 
-  /* ── Geolocation on mount ──────────────────────────────── */
   useEffect(() => {
     if (!navigator.geolocation) {
       setGeoState('denied');
@@ -49,7 +56,7 @@ export default function LocationPicker() {
         mapRef.current?.flyTo([latlng.lat, latlng.lng], 16);
         doReverseGeocode(latlng.lat, latlng.lng);
       },
-      _err => {
+      () => {
         setGeoState('denied');
         setAddress('Thakur Village, Kandivali East, Mumbai');
         setLoading(false);
@@ -58,6 +65,21 @@ export default function LocationPicker() {
     );
   }, []);
 
+  useEffect(() => {
+    const q = searchText.trim();
+    if (q.length < 3) {
+      setSearchResults([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      const hits = await searchAddress(q, pin);
+      setSearchResults(hits);
+      setSearching(false);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchText]);
+
   async function doReverseGeocode(lat, lng) {
     setLoading(true);
     const result = await reverseGeocode(lat, lng);
@@ -65,23 +87,23 @@ export default function LocationPicker() {
     setLoading(false);
   }
 
-  /* ── Map tap handler ───────────────────────────────────── */
   const handleMapClick = useCallback(latlng => {
     setPin({ lat: latlng.lat, lng: latlng.lng });
     doReverseGeocode(latlng.lat, latlng.lng);
   }, []);
 
-  /* ── Confirm ───────────────────────────────────────────── */
-  // Contract with the caller (Request screen): return the draft nested
-  // under forwardState plus the picked location, i.e.
-  //   { forwardState: { desc, mode, schedAt, photo, photoDataUrl },
-  //     location: { lat, lng, address } }
-  // (An older build spread the draft fields at top level, which the
-  // caller did not read — that mismatch wiped the draft on return.)
-  // Callers without nextRoute (Home/AppHeader location pills) have no
-  // draft to return, so back-navigation is correct for them.
+  function pickSearchResult(item) {
+    const next = { lat: item.lat, lng: item.lng };
+    setPin(next);
+    setAddress([item.label, item.sublabel].filter(Boolean).join(', '));
+    setSearchResults([]);
+    setSearchText('');
+    mapRef.current?.flyTo([item.lat, item.lng], 16);
+  }
+
   function confirmLocation() {
     const loc = { lat: pin.lat, lng: pin.lng, address };
+    saveCustomerLocation(loc);
     if (nextRoute) {
       navigate(nextRoute, { state: { forwardState, location: loc } });
     } else {
@@ -89,11 +111,10 @@ export default function LocationPicker() {
     }
   }
 
-  /* ── Markers ───────────────────────────────────────────── */
   const markers = [
-    // Customer pin (draggable)
     {
-      lat: pin.lat, lng: pin.lng,
+      lat: pin.lat,
+      lng: pin.lng,
       icon: customerIcon,
       popup: 'Your location',
       draggable: true,
@@ -102,9 +123,9 @@ export default function LocationPicker() {
         doReverseGeocode(latlng.lat, latlng.lng);
       },
     },
-    // Available providers
     ...providers.map(p => ({
-      lat: p.lat, lng: p.lng,
+      lat: p.lat,
+      lng: p.lng,
       icon: makeProviderIcon(false),
       popup: `<strong>${p.name}</strong><br>${p.rating}★ · ${p.totalJobs} jobs`,
     })),
@@ -112,74 +133,122 @@ export default function LocationPicker() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-      <TopBar title="Set your location" back />
+      <TopBar
+        title="Set your location"
+        back
+        right={<Badge variant="neutral" label={mapCaps.geocoder} />}
+      />
 
-      {/* Permission denied banner */}
       {geoState === 'denied' && (
-        <div className="banner warn" style={{ display: 'block', margin: '12px 16px 0', borderRadius: 'var(--r)' }}>
-          📍 Location access denied. Tap the map or drag the pin to set your location manually.
+        <div style={{ padding: '12px 16px 0' }}>
+          <Banner
+            status="warning"
+            title="Location permission unavailable"
+            description="Search your area below, tap the map, or drag the blue pin."
+          />
         </div>
       )}
 
-      {/* Quick Kandivali Neighborhoods */}
-      <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '10px 16px 2px', WebkitOverflowScrolling: 'touch' }}>
-        {POPULAR_KANDIVALI_AREAS.map((a, idx) => (
-          <button
-            key={idx}
-            type="button"
-            onClick={() => {
-              const latlng = { lat: a.lat, lng: a.lng };
-              setPin(latlng);
-              mapRef.current?.flyTo([a.lat, a.lng], 16);
-              setAddress(`${a.name}, Kandivali, Mumbai`);
-            }}
+      {/* Free-for-dev Address Search (Nominatim / Geoapify / LocationIQ) */}
+      <div style={{ padding: '12px 16px 0', position: 'relative' }}>
+        <TextInput
+          label="Search street, building, or area"
+          isLabelHidden
+          placeholder="Search street, landmark, or area in Mumbai…"
+          value={searchText}
+          onChange={val => setSearchText(val)}
+          startIcon={<Search size={16} />}
+          hasClear
+          isLoading={searching}
+          width="100%"
+        />
+
+        {searchResults.length > 0 && (
+          <div
             style={{
-              whiteSpace: 'nowrap',
-              padding: '6px 12px',
-              borderRadius: 9999,
-              border: pin.lat === a.lat ? '1.5px solid var(--blue)' : '1px solid var(--border)',
-              background: pin.lat === a.lat ? 'var(--blue-light)' : 'var(--surface)',
-              color: pin.lat === a.lat ? 'var(--blue)' : 'var(--text-body)',
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4
+              position: 'absolute', left: 16, right: 16, top: 'calc(100% + 4px)', zIndex: 700,
+              background: 'var(--surface)', border: '1px solid var(--border)',
+              borderRadius: 12, boxShadow: 'var(--shadow-lg)', overflow: 'hidden',
             }}
           >
-            <span className="material-symbols-outlined" style={{ fontSize: 14, color: 'var(--blue)' }}>location_on</span>
-            <span>{a.name}</span>
-          </button>
-        ))}
+            <List hasDividers density="compact">
+              {searchResults.map((res, i) => (
+                <ListItem
+                  key={i}
+                  label={res.label}
+                  description={res.sublabel || res.provider}
+                  startContent={<MapPin size={15} color="var(--blue)" />}
+                  onClick={() => pickSearchResult(res)}
+                />
+              ))}
+            </List>
+          </div>
+        )}
+      </div>
+
+      {/* Quick Kandivali Neighborhoods */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '10px 16px 2px', minWidth: 0 }}>
+        {POPULAR_KANDIVALI_AREAS.map((a, idx) => {
+          const active = Math.abs(pin.lat - a.lat) < 0.0005 && Math.abs(pin.lng - a.lng) < 0.0005;
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => {
+                const latlng = { lat: a.lat, lng: a.lng };
+                setPin(latlng);
+                mapRef.current?.flyTo([a.lat, a.lng], 16);
+                setAddress(`${a.name}, Kandivali, Mumbai`);
+              }}
+              style={{
+                whiteSpace: 'nowrap',
+                padding: '6px 12px',
+                borderRadius: 9999,
+                border: active ? '1.5px solid var(--blue)' : '1px solid var(--border)',
+                background: active ? 'var(--blue-light)' : 'var(--surface)',
+                color: active ? 'var(--blue)' : 'var(--text-body)',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+              }}
+            >
+              <MapPin size={13} color="var(--blue)" />
+              <span>{a.name}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Map */}
-      <div className="map-area" style={{ margin: '10px 16px 0', flex: 1, minHeight: 340, position: 'relative' }}>
+      <div className="map-area" style={{ margin: '10px 16px 0', flex: 1, minHeight: 'clamp(220px, 42dvh, 380px)', position: 'relative' }}>
         <MapView
           ref={mapRef}
           center={[pin.lat, pin.lng]}
           zoom={15}
-          height="320px"
+          height="clamp(220px, 42dvh, 380px)"
           style={{ borderRadius: 'var(--r-lg)' }}
           markers={markers}
           onClick={handleMapClick}
           onReady={map => setTimeout(() => map.invalidateSize(), 100)}
         />
 
-        {/* "Tap to place pin" hint */}
         {geoState !== 'denied' && (
-          <div style={{
-            position: 'absolute', bottom: 12, left: '50%', transform: 'translateX(-50%)',
-            background: 'rgba(0,0,0,.6)', color: '#fff', fontSize: 11, fontWeight: 600,
-            padding: '5px 12px', borderRadius: 20, zIndex: 400, whiteSpace: 'nowrap',
-          }}>
+          <div
+            style={{
+              position: 'absolute', bottom: 12, left: '50%', transform: 'translateX(-50%)',
+              background: 'rgba(15, 23, 42, 0.78)', color: '#fff', fontSize: 11.5, fontWeight: 600,
+              padding: '5px 12px', borderRadius: 20, zIndex: 400, whiteSpace: 'nowrap',
+            }}
+          >
             Tap map or drag pin to adjust
           </div>
         )}
 
-        {/* My location button */}
         <button
+          type="button"
           className="my-location-btn"
           onClick={() => {
             navigator.geolocation?.getCurrentPosition(pos => {
@@ -190,33 +259,35 @@ export default function LocationPicker() {
             });
           }}
           title="Use my location"
+          aria-label="Use my location"
           style={{ zIndex: 400 }}
         >
-          <span className="material-symbols-outlined">my_location</span>
+          <Crosshair size={18} />
         </button>
       </div>
 
       {/* Address strip + confirm */}
       <div style={{ padding: '16px', background: 'var(--surface)', borderTop: '1px solid var(--border)' }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 14 }}>
-          <span className="material-symbols-outlined" style={{ color: 'var(--blue)', marginTop: 1 }}>location_on</span>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '.04em', marginBottom: 2 }}>
+          <MapPin size={18} color="var(--blue)" style={{ flexShrink: 0, marginTop: 2 }} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Text type="supporting" size="xsm" weight="semibold" display="block" style={{ marginBottom: 2 }}>
               Selected location
-            </div>
+            </Text>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              {loading
-                ? <Spinner size={16} />
-                : <span style={{ fontSize: 14, fontWeight: 600 }}>{address}</span>
-              }
+              {loading ? <Spinner size={16} /> : <span style={{ fontSize: 14, fontWeight: 600 }}>{address}</span>}
             </div>
           </div>
         </div>
 
-        <button className="btn btn-primary" onClick={confirmLocation} disabled={loading}>
-          <span className="material-symbols-outlined">check_circle</span>
-          Confirm this location
-        </button>
+        <Button
+          label="Confirm this location"
+          variant="primary"
+          width="100%"
+          isDisabled={loading}
+          icon={<CheckCircle2 size={16} />}
+          onClick={confirmLocation}
+        />
       </div>
     </div>
   );

@@ -1,4 +1,10 @@
 import { useNavigate } from 'react-router-dom';
+import { ChevronRight, Wrench } from 'lucide-react';
+import { Avatar } from '@astryxdesign/core/Avatar';
+import { Badge } from '@astryxdesign/core/Badge';
+import { Card } from '@astryxdesign/core/Card';
+import { List, ListItem } from '@astryxdesign/core/List';
+import { Text } from '@astryxdesign/core/Text';
 import { useAuth } from '../../context/AuthContext';
 import { getJobs, getProvider } from '../../store';
 import TopBar from '../../components/TopBar';
@@ -11,43 +17,54 @@ export default function History() {
   const jobs     = user ? getJobs({ customerId: user.id }) : [];
 
   const statusConfig = {
-    completed:           { badge: 'badge-success', label: 'Completed' },
-    quote_rejected:      { badge: 'badge-muted',   label: 'Visiting fee only' },
-    cancelled_by_customer:{ badge: 'badge-muted',  label: 'Cancelled' },
-    in_progress:         { badge: 'badge-info',    label: 'In progress' },
-    matched:             { badge: 'badge-info',    label: 'Provider assigned' },
-    pending:             { badge: 'badge-warning', label: 'Pending' },
+    completed:             { variant: 'success', label: 'Completed' },
+    quote_rejected:        { variant: 'neutral', label: 'Visiting fee only' },
+    cancelled_by_customer: { variant: 'neutral', label: 'Cancelled' },
+    in_progress:           { variant: 'info',    label: 'In progress' },
+    matched:               { variant: 'info',    label: 'Provider assigned' },
+    pending:               { variant: 'warning', label: 'Pending' },
   };
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', flex:1, minHeight:0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       <TopBar title="Service history" back={false} />
 
       <div className="body screen-enter">
         {jobs.length === 0 ? (
           <EmptyState
-            icon="🛠️"
+            icon={<Wrench size={24} strokeWidth={1.75} />}
             title="No service history yet"
             body="Book your first repair and it will appear here."
             action={{ label: 'Book a repair', onClick: () => navigate('/home') }}
           />
         ) : (
-          jobs.map(j => {
-            const prov = getProvider(j.providerId);
-            const cfg  = statusConfig[j.status] || { badge:'badge-muted', label:j.status };
-            return (
-              <div key={j.id} className="hist-row" onClick={() => navigate(`/job/${j.id}`)}>
-                <div className="avatar">
-                  <span className="material-symbols-outlined">build</span>
-                </div>
-                <div className="info">
-                  <strong>{prov?.name || 'Provider'}</strong>
-                  <span>{j.item} · {j.date} · ₹{j.total.toLocaleString('en-IN')}</span>
-                </div>
-                <span className={`badge ${cfg.badge}`}>{cfg.label}</span>
-              </div>
-            );
-          })
+          <Card padding={1} elevation="low">
+            <List hasDividers density="balanced">
+              {jobs.map(j => {
+                const prov = getProvider(j.providerId);
+                const cfg  = statusConfig[j.status] || { variant: 'neutral', label: j.status };
+                return (
+                  <ListItem
+                    key={j.id}
+                    label={prov?.name || 'Provider'}
+                    description={
+                      <Text type="supporting" size="xs" hasTabularNumbers>
+                        {j.item} · {j.date} · ₹{j.total.toLocaleString('en-IN')}
+                      </Text>
+                    }
+                    startContent={<Avatar name={prov?.name || 'Provider'} size="md" />}
+                    endContent={
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <Badge variant={cfg.variant} label={cfg.label} />
+                        <ChevronRight size={16} style={{ color: 'var(--muted)' }} />
+                      </div>
+                    }
+                    onClick={() => navigate(`/job/${j.id}`)}
+                  />
+                );
+              })}
+            </List>
+          </Card>
         )}
       </div>
 

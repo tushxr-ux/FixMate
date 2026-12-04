@@ -5,19 +5,27 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:website": "vite ../fixmate-website --config vite.website.config.js",
     "build": "vite build",
+    "build:website": "vite build ../fixmate-website --config vite.website.config.js",
     "lint": "oxlint",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@astryxdesign/core": "^0.7.18",
+    "@astryxdesign/theme-neutral": "^0.7.18",
+    "@phosphor-icons/react": "^2.1.10",
+    "@stylexjs/stylex": "^0.19.2",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.48.0",
+    "motion": "^14.14.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.18.4"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "^0.7.18",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",

@@ -1,9 +1,14 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { ArrowRight, Camera, Sparkles, X } from 'lucide-react';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { ClickableCard } from '@astryxdesign/core/ClickableCard';
+import { Text } from '@astryxdesign/core/Text';
 import { getJob, saveJob } from '../../store';
 import { useToast } from '../../context/ToastContext';
 import TopBar from '../../components/TopBar';
-import Spinner from '../../components/Spinner';
 
 const GEMINI_KEY = import.meta.env.VITE_GEMINI_KEY;
 
@@ -34,20 +39,20 @@ async function askGemini(reportedIssue, item, observation) {
 }
 
 export default function Diagnose() {
-  const { jobId }  = useParams();
-  const navigate   = useNavigate();
-  const toast      = useToast();
-  const job        = getJob(jobId);
+  const { jobId } = useParams();
+  const navigate = useNavigate();
+  const toast = useToast();
+  const job = getJob(jobId);
 
   const [diagnosis, setDiagnosis] = useState(job?.diagnosis || '');
-  const [notes,     setNotes]     = useState(job?.diagnosisNotes || '');
-  const [photos,    setPhotos]    = useState(job?.evidence || []);
+  const [notes, setNotes] = useState(job?.diagnosisNotes || '');
+  const [photos, setPhotos] = useState(job?.evidence || []);
   // Before condition: provider-recorded state of the item BEFORE repair
   // (short note + one photo). Shown to the customer read-only on
   // JobDetail; never presented as verified by FixMate.
-  const [beforeNote,  setBeforeNote]  = useState(job?.conditionBefore?.note || '');
+  const [beforeNote, setBeforeNote] = useState(job?.conditionBefore?.note || '');
   const [beforePhoto, setBeforePhoto] = useState(job?.conditionBefore?.photoUrl || '');
-  const [error,     setError]     = useState('');
+  const [error, setError] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
 
   async function handleAiSuggest() {
@@ -69,6 +74,28 @@ export default function Diagnose() {
   }
 
   if (!job) { navigate('/provider'); return null; }
+
+  // Strict OTP gate: diagnosis must not open until the provider has updated & verified the customer's OTP.
+  if (job.otp && !job.otpVerified) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: '100%' }}>
+        <TopBar title="Diagnosis & Evidence" back backTo={`/provider/job/${jobId}`} />
+        <div className="body screen-enter" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <Banner
+            status="warning"
+            title="Visit OTP required before diagnosis"
+            description="Enter and verify the customer's 4-digit Visit OTP on the job screen first to unlock inspection diagnosis."
+          />
+          <Button
+            variant="primary"
+            width="100%"
+            label="Go Back & Verify OTP"
+            onClick={() => navigate(`/provider/job/${jobId}`)}
+          />
+        </div>
+      </div>
+    );
+  }
 
   function handlePhotoUpload(e) {
     const files = Array.from(e.target.files || []);
@@ -127,41 +154,34 @@ export default function Diagnose() {
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: '100%' }}>
       <TopBar title="Diagnosis & Evidence" back backTo={`/provider/job/${jobId}`} />
 
-      <div className="body screen-enter" style={{ paddingBottom: 32 }}>
-        <div className="prov-card" style={{ marginBottom: 16 }}>
-          <strong>{job.item}</strong>
-          <span className="muted" style={{ display: 'block', marginTop: 4 }}>
+      <div className="body screen-enter" style={{ paddingBottom: 32, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <Card padding={3} elevation="low">
+          <Text size="sm" weight="bold" display="block">{job.item}</Text>
+          <Text type="supporting" size="xs" display="block" style={{ marginTop: 4 }}>
             Reported Issue: {job.issue}
-          </span>
-          <span className="meta" style={{ display: 'block', marginTop: 4, fontSize: 12 }}>
+          </Text>
+          <Text type="supporting" size="xs" display="block" style={{ marginTop: 4 }}>
             Location: {job.location?.address || 'Customer premise'}
-          </span>
-        </div>
+          </Text>
+        </Card>
 
-        <div className="field">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+        <div className="field" style={{ marginBottom: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6, gap: 8 }}>
             <label htmlFor="diagText" style={{ margin: 0 }}>What did you find? (Customer Visible)</label>
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="secondary"
+              isLoading={aiLoading}
+              icon={<Sparkles size={14} />}
+              label={aiLoading ? 'Thinking...' : 'AI Suggest'}
+              tooltip="Ask Gemini AI for a diagnosis suggestion"
               onClick={handleAiSuggest}
-              disabled={aiLoading}
-              style={{
-                display: 'flex', alignItems: 'center', gap: 5,
-                padding: '5px 10px', borderRadius: 8,
-                background: aiLoading ? 'var(--border)' : 'linear-gradient(135deg, #4F46E5, #7C3AED)',
-                color: '#fff', border: 'none', fontSize: 11, fontWeight: 700,
-                cursor: aiLoading ? 'default' : 'pointer', whiteSpace: 'nowrap', flexShrink: 0,
-              }}
-              title="Ask Gemini AI for a diagnosis suggestion"
-            >
-              {aiLoading
-                ? <><Spinner size={12} color="#fff" /> Thinking…</>
-                : <><span style={{ fontSize: 14 }}>✨</span> AI Suggest</>}
-            </button>
+            />
           </div>
           <textarea
             id="diagText"
-            placeholder="Describe the root cause clearly (e.g. Capacitor blown, drain pipe choked, refrigerant gas leak). Or tap ✨ AI Suggest above."
+            placeholder="Describe the root cause clearly (e.g. Capacitor blown, drain pipe choked, refrigerant gas leak). Or tap AI Suggest above."
             value={diagnosis}
             onChange={e => { setDiagnosis(e.target.value); setError(''); }}
             className={error ? 'err' : ''}
@@ -169,55 +189,58 @@ export default function Diagnose() {
           />
           {error && <p className="field-err">{error}</p>}
           {GEMINI_KEY && (
-            <p style={{ fontSize: 10, color: 'var(--gray)', marginTop: 4, lineHeight: 1.4 }}>
-              ✨ AI suggestions are generated by Gemini and should be reviewed by the mechanic before saving.
-            </p>
+            <Text type="supporting" size="xs" display="block" style={{ marginTop: 4, lineHeight: 1.4 }}>
+              AI suggestions are generated by Gemini and should be reviewed before saving.
+            </Text>
           )}
         </div>
 
-        {/* Evidence Photos Upload */}
-        <div className="field" style={{ marginBottom: 16 }}>
+        <div className="field" style={{ marginBottom: 0 }}>
           <label>Diagnosis / Problem Photos (Before Repair)</label>
-          <div style={{
-            border: '2px dashed var(--border)', borderRadius: 8, padding: 14,
-            textAlign: 'center', background: '#F8FAFC', cursor: 'pointer'
-          }} onClick={() => document.getElementById('diagPhotoInput')?.click()}>
-            <span className="material-symbols-outlined" style={{ fontSize: 28, color: 'var(--blue)' }}>
-              add_a_photo
-            </span>
-            <span style={{ display: 'block', fontSize: 12, color: 'var(--gray)', marginTop: 4 }}>
-              Click to take or upload photos of the damaged part
-            </span>
-            <input 
-              id="diagPhotoInput"
-              type="file" 
-              accept="image/*" 
-              multiple 
-              style={{ display: 'none' }}
-              onChange={handlePhotoUpload}
-            />
-          </div>
+          <ClickableCard
+            padding={3}
+            variant="muted"
+            elevation="none"
+            onClick={() => document.getElementById('diagPhotoInput')?.click()}
+            style={{ width: '100%', textAlign: 'center', borderStyle: 'dashed' }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+              <Camera size={24} style={{ color: 'var(--blue)' }} />
+              <Text type="supporting" size="xs">
+                Click to take or upload photos of the damaged part
+              </Text>
+            </div>
+          </ClickableCard>
+          <input
+            id="diagPhotoInput"
+            type="file"
+            accept="image/*"
+            multiple
+            style={{ display: 'none' }}
+            onChange={handlePhotoUpload}
+          />
 
           {photos.length > 0 && (
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
               {photos.map((p, i) => (
                 <div key={i} style={{ position: 'relative', width: 72, height: 72 }}>
-                  <img 
-                    src={p.url} 
-                    alt="Diagnosis evidence" 
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border)' }} 
+                  <img
+                    src={p.url}
+                    alt="Diagnosis evidence"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 6, border: '1px solid var(--border)' }}
                   />
-                  <button 
+                  <button
                     type="button"
-                    onClick={(e) => { e.stopPropagation(); removePhoto(i); }}
+                    aria-label="Remove photo"
+                    onClick={e => { e.stopPropagation(); removePhoto(i); }}
                     style={{
                       position: 'absolute', top: -6, right: -6, width: 20, height: 20,
                       borderRadius: '50%', background: 'var(--red)', color: '#fff',
                       border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      fontSize: 12, cursor: 'pointer'
+                      cursor: 'pointer'
                     }}
                   >
-                    ×
+                    <X size={12} />
                   </button>
                 </div>
               ))}
@@ -225,9 +248,7 @@ export default function Diagnose() {
           )}
         </div>
 
-        {/* Before condition — what the item looked like BEFORE repair.
-            The customer sees this read-only on their job screen. */}
-        <div className="field" style={{ marginBottom: 16 }}>
+        <div className="field" style={{ marginBottom: 0 }}>
           <label htmlFor="beforeNote">Before condition (provider-recorded)</label>
           <textarea
             id="beforeNote"
@@ -248,12 +269,12 @@ export default function Diagnose() {
               </>
             )}
           </div>
-          <p style={{ fontSize: 11, color: 'var(--gray)', margin: '6px 0 0' }}>
-            Optional, but recommended: it protects both sides if the item's condition is disputed later.
-          </p>
+          <Text type="supporting" size="xs" display="block" style={{ marginTop: 6 }}>
+            Optional, but recommended: protects both sides if condition is disputed later.
+          </Text>
         </div>
 
-        <div className="field" style={{ marginBottom: 20 }}>
+        <div className="field" style={{ marginBottom: 0 }}>
           <label htmlFor="diagNotes">Internal notes (Private — for FixMate records)</label>
           <textarea
             id="diagNotes"
@@ -264,10 +285,14 @@ export default function Diagnose() {
           />
         </div>
 
-        <button className="btn btn-primary" onClick={handleNext} style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          <span className="material-symbols-outlined">arrow_forward</span> 
-          Proceed to Build Quote
-        </button>
+        <Button
+          variant="primary"
+          size="lg"
+          width="100%"
+          endContent={<ArrowRight size={17} />}
+          label="Proceed to Build Quote"
+          onClick={handleNext}
+        />
       </div>
     </div>
   );

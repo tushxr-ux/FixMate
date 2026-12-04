@@ -1,6 +1,13 @@
 import { useState, useRef, useEffect } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { createJob, createHold, currentUser } from '../../store';
+import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Calendar, Camera, CheckCircle2, Clock, MapPin, Search } from 'lucide-react';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { ClickableCard } from '@astryxdesign/core/ClickableCard';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { Text } from '@astryxdesign/core/Text';
+import { createJob, createHold, currentUser, getProvider } from '../../store';
 import TopBar from '../../components/TopBar';
 
 // ── Request-draft contract ─────────────────────────────────────
@@ -75,6 +82,7 @@ export default function Request() {
   const { categoryId, itemName } = useParams();
   const navigate     = useNavigate();
   const routerLoc   = useLocation();
+  const [searchParams] = useSearchParams();
   const fileRef      = useRef();
 
   const key = draftKey(categoryId, itemName);
@@ -83,6 +91,8 @@ export default function Request() {
   // spread at top level (old LocationPicker shape) — accept both.
   const routerState = routerLoc.state || {};
   const forwarded = routerState.forwardState || routerState;
+  const preferredProviderId = searchParams.get('providerId') || routerState.preferredProviderId || null;
+  const preferredProvider = preferredProviderId ? getProvider(preferredProviderId) : null;
   const stored = readDraft(key) || {};
   const initial = {
     desc: forwarded.desc ?? stored.desc ?? '',
@@ -93,13 +103,13 @@ export default function Request() {
     location: routerState.location ?? stored.location ?? null,
   };
 
-  const [desc,    setDesc]    = useState(initial.desc);
-  const [mode,    setMode]    = useState(initial.mode);
+  const [desc, setDesc] = useState(initial.desc);
+  const [mode, setMode] = useState(initial.mode);
   const [schedAt, setSchedAt] = useState(initial.schedAt);
-  const [photo,   setPhoto]   = useState(initial.photo);
+  const [photo, setPhoto] = useState(initial.photo);
   const [photoDataUrl, setPhotoDataUrl] = useState(initial.photoDataUrl);
   const [photoNote, setPhotoNote] = useState('');
-  const [error,   setError]   = useState('');
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   // Location comes back from LocationPicker via router state, or from
@@ -176,6 +186,7 @@ export default function Request() {
       mode,
       scheduledTime: mode === 'scheduled' ? schedAt : null,
       location: pickedLocation,
+      preferredProviderId,
       // Photo is stored on the job record (name always, compressed
       // preview when available). It is never uploaded to a server —
       // this app has no backend; the preview lives in localStorage
@@ -208,11 +219,19 @@ export default function Request() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
-      <TopBar title="Describe the issue" back backTo={`/items/${categoryId}`} />
+      <TopBar title="Describe the issue" back backTo={preferredProvider ? undefined : `/items/${categoryId}`} />
 
-      <div className="body screen-enter">
+      <div className="body screen-enter" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {preferredProvider && (
+          <Banner
+            status="info"
+            title={`Direct Booking with ${preferredProvider.name}`}
+            description={`Rated ★ ${preferredProvider.rating} (${preferredProvider.totalJobs} jobs) · Technician phone stays private until booking confirmation under FixMate Escrow.`}
+          />
+        )}
+
         {/* Issue description */}
-        <div className="field">
+        <div className="field" style={{ marginBottom: 0 }}>
           <label htmlFor="issueDesc">What&apos;s wrong with your {decodedItem.toLowerCase()}?</label>
           <textarea
             id="issueDesc"
@@ -225,83 +244,103 @@ export default function Request() {
         </div>
 
         {/* Photo upload */}
-        <div className="field">
+        <div className="field" style={{ marginBottom: 0 }}>
           <label>Photo of the issue (optional)</label>
-          <div className="search-bar" onClick={() => fileRef.current?.click()} style={{ cursor: 'pointer' }}>
-            <span className="material-symbols-outlined">photo_camera</span>
-            <span>{photo ? `✓ ${photo}` : 'Attach a photo'}</span>
-          </div>
+          <ClickableCard
+            padding={2}
+            elevation="none"
+            variant="muted"
+            onClick={() => fileRef.current?.click()}
+            style={{ width: '100%' }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <Camera size={18} style={{ color: photo ? 'var(--green)' : 'var(--blue)', flexShrink: 0 }} />
+              <Text size="sm" weight={photo ? 'semibold' : 'medium'} style={{ flex: 1 }}>
+                {photo ? photo : 'Attach a photo'}
+              </Text>
+              {photo && <CheckCircle2 size={17} style={{ color: 'var(--green)', flexShrink: 0 }} />}
+            </div>
+          </ClickableCard>
           {photoDataUrl && (
-            <img src={photoDataUrl} alt="Attached issue preview" style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8, marginTop: 8, border: '1px solid var(--border)' }} />
+            <img
+              src={photoDataUrl}
+              alt="Attached issue preview"
+              style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8, marginTop: 8, border: '1px solid var(--border)' }}
+            />
           )}
           {photoNote && (
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '6px 0 0' }}>{photoNote}</p>
+            <Text type="supporting" size="xs" display="block" style={{ marginTop: 6 }}>{photoNote}</Text>
           )}
           <input ref={fileRef} type="file" accept="image/*" onChange={handlePhoto} style={{ display: 'none' }} />
         </div>
 
         {/* Location — tap to open real map */}
-        <div className="field">
+        <div className="field" style={{ marginBottom: 0 }}>
           <label>Your location</label>
-          <div
-            className="search-bar"
+          <ClickableCard
+            padding={2}
+            elevation="low"
+            variant={pickedLocation ? 'green' : 'default'}
             onClick={openLocationPicker}
-            style={{ cursor: 'pointer', borderColor: pickedLocation ? 'var(--green)' : 'var(--border)' }}
+            style={{ width: '100%' }}
           >
-            <span className="material-symbols-outlined"
-              style={{ color: pickedLocation ? 'var(--green)' : 'var(--text-muted)' }}>
-              location_on
-            </span>
-            <span style={{ color: pickedLocation ? 'var(--text)' : 'var(--text-muted)', flex: 1 }}>
-              {pickedLocation ? pickedLocation.address : 'Set your location on map'}
-            </span>
-            {pickedLocation && (
-              <span className="material-symbols-outlined" style={{ color: 'var(--green)', fontSize: 18 }}>check_circle</span>
-            )}
-          </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <MapPin
+                size={18}
+                style={{ color: pickedLocation ? 'var(--green)' : 'var(--muted)', flexShrink: 0 }}
+              />
+              <Text size="sm" style={{ flex: 1, color: pickedLocation ? 'var(--text)' : 'var(--muted)' }}>
+                {pickedLocation ? pickedLocation.address : 'Set your location on map'}
+              </Text>
+              {pickedLocation && <CheckCircle2 size={18} style={{ color: 'var(--green)', flexShrink: 0 }} />}
+            </div>
+          </ClickableCard>
         </div>
 
         {/* When */}
-        <div className="field">
+        <div className="field" style={{ marginBottom: 0 }}>
           <label>When do you need help?</label>
-          <div className="mode-toggle">
-            <button className={mode === 'immediate' ? 'active' : ''} onClick={() => setMode('immediate')}>
-              Right now
-            </button>
-            <button className={mode === 'scheduled' ? 'active' : ''} onClick={() => setMode('scheduled')}>
-              Schedule
-            </button>
-          </div>
+          <SegmentedControl
+            label="When do you need help?"
+            value={mode}
+            onChange={val => setMode(val)}
+            layout="fill"
+          >
+            <SegmentedControlItem value="immediate" label="Right now" />
+            <SegmentedControlItem value="scheduled" label="Schedule" />
+          </SegmentedControl>
         </div>
 
         {mode === 'scheduled' && (
-          <div style={{ marginBottom: 14 }}>
-            <label style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 8 }}>
-              Select Appointment Date
-            </label>
-            <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+          <Card padding={3} variant="muted">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+              <Calendar size={15} style={{ color: 'var(--blue)' }} />
+              <Text size="xs" weight="semibold">Select Appointment Date</Text>
+            </div>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
               {['Today', 'Tomorrow', 'Day After'].map(d => {
                 const isSelected = schedAt.startsWith(d);
                 return (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => {
-                      const currentSlot = schedAt.includes('·') ? schedAt.split('·')[1].trim() : '10:00 AM - 12:00 PM';
-                      setSchedAt(`${d} · ${currentSlot}`);
-                    }}
-                    className={isSelected ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm'}
-                    style={{ flex: 1 }}
-                  >
-                    {d}
-                  </button>
+                  <div key={d} style={{ flex: 1 }}>
+                    <Button
+                      variant={isSelected ? 'primary' : 'secondary'}
+                      size="sm"
+                      width="100%"
+                      label={d}
+                      onClick={() => {
+                        const currentSlot = schedAt.includes('·') ? schedAt.split('·')[1].trim() : '10:00 AM - 12:00 PM';
+                        setSchedAt(`${d} · ${currentSlot}`);
+                      }}
+                    />
+                  </div>
                 );
               })}
             </div>
 
-            <label style={{ fontSize: 13, fontWeight: 600, display: 'block', marginBottom: 8 }}>
-              Select Time Slot
-            </label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+              <Clock size={15} style={{ color: 'var(--blue)' }} />
+              <Text size="xs" weight="semibold">Select Time Slot</Text>
+            </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
               {[
                 '09:00 AM - 11:00 AM',
@@ -312,47 +351,60 @@ export default function Request() {
               ].map(slot => {
                 const isSlotSelected = schedAt.includes(slot);
                 return (
-                  <div
+                  <ClickableCard
                     key={slot}
+                    padding={1.5}
+                    variant={isSlotSelected ? 'blue' : 'default'}
+                    elevation="none"
                     onClick={() => {
                       const currentDate = schedAt.includes('·') ? schedAt.split('·')[0].trim() : 'Tomorrow';
                       setSchedAt(`${currentDate} · ${slot}`);
                     }}
-                    style={{
-                      padding: '8px 10px', borderRadius: 6, fontSize: 12, textAlign: 'center', cursor: 'pointer',
-                      border: isSlotSelected ? '2px solid var(--blue)' : '1px solid var(--border)',
-                      background: isSlotSelected ? '#EFF6FF' : '#fff',
-                      fontWeight: isSlotSelected ? 700 : 500,
-                      color: isSlotSelected ? 'var(--blue)' : 'var(--text)'
-                    }}
+                    style={{ textAlign: 'center' }}
                   >
-                    {slot}
-                  </div>
+                    <Text
+                      size="xs"
+                      weight={isSlotSelected ? 'bold' : 'medium'}
+                      hasTabularNumbers
+                      justify="center"
+                      style={{ color: isSlotSelected ? 'var(--blue)' : 'var(--text)' }}
+                    >
+                      {slot}
+                    </Text>
+                  </ClickableCard>
                 );
               })}
             </div>
             {schedAt && (
-              <div style={{ fontSize: 12, color: 'var(--blue)', fontWeight: 600, marginTop: 4 }}>
-                ✓ Selected Slot: {schedAt}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--blue)', marginTop: 4 }}>
+                <CheckCircle2 size={15} />
+                <Text size="xs" weight="semibold" hasTabularNumbers style={{ color: 'var(--blue)' }}>
+                  Selected slot: {schedAt}
+                </Text>
               </div>
             )}
-          </div>
+          </Card>
         )}
 
-        <div className="banner" style={{ display: 'block', marginBottom: 16 }}>
-          {mode === 'immediate'
-            ? 'A ₹50 visiting fee applies once a provider is dispatched. No charge until then.'
-            : 'A ₹100 commitment hold is placed on your wallet (illustrative). Automatically released if technician cancels or fails to arrive.'}
-        </div>
+        <Banner
+          status="info"
+          title={mode === 'immediate' ? '₹50 visiting fee on dispatch' : '₹100 commitment hold'}
+          description={
+            mode === 'immediate'
+              ? 'Applied once a provider is dispatched. No charge until then.'
+              : 'Illustrative wallet hold for scheduled slots. Automatically released if technician cancels or fails to arrive.'
+          }
+        />
 
-        <button
-          className={`btn btn-primary${loading ? ' loading' : ''}`}
+        <Button
+          variant="primary"
+          size="lg"
+          width="100%"
+          isLoading={loading}
+          icon={<Search size={18} />}
+          label={loading ? 'Finding a provider…' : 'Find a provider'}
           onClick={handleSubmit}
-          disabled={loading}
-          style={{ marginTop: 16 }}
-        >
-          {!loading && <><span className="material-symbols-outlined">search</span> Find a provider</>}
-        </button>
+        />
       </div>
     </div>
   );

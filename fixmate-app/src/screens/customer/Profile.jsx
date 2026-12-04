@@ -1,4 +1,13 @@
 import { useNavigate } from 'react-router-dom';
+import { ChevronRight, LogOut, Wallet } from 'lucide-react';
+import { Avatar } from '@astryxdesign/core/Avatar';
+import { Badge } from '@astryxdesign/core/Badge';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Divider } from '@astryxdesign/core/Divider';
+import { Heading } from '@astryxdesign/core/Heading';
+import { List, ListItem } from '@astryxdesign/core/List';
+import { Text } from '@astryxdesign/core/Text';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getJobs, getUserById, getProvider, fmt } from '../../store';
@@ -11,42 +20,27 @@ export default function Profile() {
   const toast    = useToast();
 
   // ONE source for everything: the store record, not the AuthContext
-  // snapshot taken at login/signup. The context object goes stale after
-  // any store write (wallet holds, etc.), so name/phone/address/avatar
-  // previously could disagree with the wallet shown next to them.
-  // (Signup collects a phone number but no address field — see
-  // Signup.jsx/store.js signup() — so "Address not set" is accurate
-  // for self-registered users, not a mapping bug; seeded demo users
-  // do carry an address, and that is what shows for them.)
+  // snapshot taken at login/signup.
   const user = sessionUser ? (getUserById(sessionUser.id) || sessionUser) : null;
-  // getJobs already returns newest-first (createdAt desc), so this list is
-  // the customer's service history in the right order without re-sorting.
-  const jobs      = user ? getJobs({ customerId: user.id }) : [];
+  const jobs = user ? getJobs({ customerId: user.id }) : [];
   const completed = jobs.filter(j => j.status === 'completed').length;
 
-  // Same status labels as History.jsx, so both screens read identically.
   const statusConfig = {
-    completed:            { badge: 'badge-success', label: 'Completed' },
-    quote_rejected:       { badge: 'badge-muted',   label: 'Visiting fee only' },
-    cancelled_by_customer:{ badge: 'badge-muted',   label: 'Cancelled' },
-    cancelled_by_provider:{ badge: 'badge-muted',   label: 'Cancelled' },
-    in_progress:          { badge: 'badge-info',    label: 'In progress' },
-    matched:              { badge: 'badge-info',    label: 'Provider assigned' },
-    accepted:             { badge: 'badge-info',    label: 'Provider assigned' },
-    diagnosing:           { badge: 'badge-info',    label: 'In progress' },
-    quote_sent:           { badge: 'badge-info',    label: 'Quote sent' },
-    pending:              { badge: 'badge-warning', label: 'Pending' },
+    completed:             { variant: 'success', label: 'Completed' },
+    quote_rejected:        { variant: 'neutral', label: 'Visiting fee only' },
+    cancelled_by_customer: { variant: 'neutral', label: 'Cancelled' },
+    cancelled_by_provider: { variant: 'neutral', label: 'Cancelled' },
+    in_progress:           { variant: 'info',    label: 'In progress' },
+    matched:               { variant: 'info',    label: 'Provider assigned' },
+    accepted:              { variant: 'info',    label: 'Provider assigned' },
+    diagnosing:            { variant: 'info',    label: 'In progress' },
+    quote_sent:            { variant: 'info',    label: 'Quote sent' },
+    pending:               { variant: 'warning', label: 'Pending' },
   };
 
-  function historyKeyDown(e, jobId) {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(`/job/${jobId}`); }
-  }
-  const wallet    = user?.wallet || { balance: 500, holds: [] };
-  const holds     = wallet.holds || [];
-  // Avatar fallback: stored initials, else initials from the name.
-  const avatarText = user?.avatar
-    || user?.name?.trim().split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
-    || '?';
+  const wallet = user?.wallet || { balance: 500, holds: [] };
+  const holds  = wallet.holds || [];
+  const totalHold = holds.reduce((s, h) => s + h.amount, 0);
 
   function handleLogout() {
     logout();
@@ -55,135 +49,186 @@ export default function Profile() {
   }
 
   return (
-    <div style={{ display:'flex', flexDirection:'column', flex:1, minHeight:0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
       <TopBar title="Profile" back={false} />
 
-      <div className="body screen-enter">
-        <div className="prov-card">
-          <div className="prov-top">
-            <div className="avatar avatar-xl">{avatarText}</div>
-            <div>
-              <h3>{user?.name}</h3>
-              <span className="meta">{user?.phone || 'No phone set'}</span>
-              <div style={{ fontSize:12, color:'var(--text-muted)', marginTop:2 }}>
+      <div className="body screen-enter" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <Card padding={4} elevation="low">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <Avatar name={user?.name || 'User'} size="xl" />
+            <div style={{ minWidth: 0 }}>
+              <Heading level={3} style={{ margin: '0 0 2px', fontSize: 18 }}>{user?.name}</Heading>
+              <Text type="supporting" size="sm" display="block">{user?.phone || 'No phone set'}</Text>
+              <Text type="supporting" size="xs" display="block" style={{ marginTop: 2, overflowWrap: 'break-word' }}>
                 {user?.address || 'Address not set'}
-              </div>
+              </Text>
             </div>
+          </div>
+        </Card>
+
+        <div>
+          <p className="section-title" style={{ marginBottom: 8 }}>My details</p>
+          <Card padding={3} elevation="low">
+            {[
+              { label: 'Name',    value: user?.name },
+              { label: 'Phone',   value: user?.phone },
+              { label: 'Email',   value: user?.email },
+              { label: 'Address', value: user?.address },
+            ].map(({ label, value }, idx) => (
+              <div
+                key={label}
+                className="line-item"
+                style={{
+                  padding: '9px 0',
+                  borderBottom: idx < 3 ? '1px solid var(--border)' : 'none',
+                }}
+              >
+                <div className="li-label" style={{ fontSize: 13 }}><strong>{label}</strong></div>
+                {/* whiteSpace normal + minWidth 0 prevent phone-width overflow */}
+                <div
+                  className="li-value"
+                  style={{
+                    fontSize: 13,
+                    textAlign: 'right',
+                    maxWidth: '65%',
+                    minWidth: 0,
+                    whiteSpace: 'normal',
+                    overflowWrap: 'break-word',
+                  }}
+                >
+                  {value || 'Not set'}
+                </div>
+              </div>
+            ))}
+          </Card>
+        </div>
+
+        <div>
+          <p className="section-title" style={{ marginBottom: 8 }}>Activity</p>
+          <div className="stat-row" style={{ gridTemplateColumns: '1fr 1fr', marginBottom: 0 }}>
+            <Card padding={3} elevation="low" style={{ textAlign: 'center' }}>
+              <Text weight="bold" size="xl" hasTabularNumbers justify="center" display="block" style={{ fontSize: 24 }}>
+                {jobs.length}
+              </Text>
+              <Text type="supporting" size="xs" justify="center" display="block">Total jobs</Text>
+            </Card>
+            <Card padding={3} elevation="low" style={{ textAlign: 'center' }}>
+              <Text weight="bold" size="xl" hasTabularNumbers justify="center" display="block" style={{ fontSize: 24, color: 'var(--green)' }}>
+                {completed}
+              </Text>
+              <Text type="supporting" size="xs" justify="center" display="block">Completed</Text>
+            </Card>
           </div>
         </div>
 
-        {/* My details — same fresh store record as the wallet below, so
-            these can never disagree with it. Values are shown only when
-            stored; unset phone/address are said to be unset, never invented
-            (signup collects phone but no address — see the note above). */}
-        <p className="section-title">My details</p>
-        <div className="prov-card" style={{ marginBottom: 4 }}>
-          {[
-            { label: 'Name',    value: user?.name },
-            { label: 'Phone',   value: user?.phone },
-            { label: 'Email',   value: user?.email },
-            { label: 'Address', value: user?.address },
-          ].map(({ label, value }) => (
-            <div key={label} className="line-item" style={{ padding: '8px 0' }}>
-              <div className="li-label" style={{ fontSize: 13 }}><strong>{label}</strong></div>
-              {/* whiteSpace normal + minWidth 0 override the global
-                  .li-value nowrap: a long address/email otherwise overflows
-                  its 65% max-width and pushes the whole page ~250px wide
-                  on a phone (measured on Profile at 390px). */}
-              <div className="li-value" style={{ fontSize: 13, textAlign: 'right', maxWidth: '65%', minWidth: 0, whiteSpace: 'normal', overflowWrap: 'break-word' }}>
-                {value || 'Not set'}
+        <div>
+          <p className="section-title" style={{ marginBottom: 8 }}>Wallet</p>
+          <Card padding={3} elevation="low">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: holds.length ? 12 : 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div
+                  style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: 10,
+                    background: 'var(--blue-50)',
+                    color: 'var(--blue)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Wallet size={19} />
+                </div>
+                <div>
+                  <Text weight="bold" hasTabularNumbers display="block" style={{ fontSize: 16 }}>
+                    {fmt(wallet.balance)}
+                  </Text>
+                  <Text type="supporting" size="xs" display="block">Available balance</Text>
+                </div>
               </div>
+              {holds.length > 0 && (
+                <Badge variant="warning" label={`${fmt(totalHold)} on hold`} />
+              )}
             </div>
-          ))}
-        </div>
-
-        <p className="section-title">Activity</p>
-        <div className="stat-row" style={{ gridTemplateColumns:'1fr 1fr', marginBottom:20 }}>
-          <div className="stat-card">
-            <div className="val">{jobs.length}</div>
-            <div className="lbl">Total jobs</div>
-          </div>
-          <div className="stat-card">
-            <div className="val" style={{ color:'var(--green)' }}>{completed}</div>
-            <div className="lbl">Completed</div>
-          </div>
-        </div>
-
-        <p className="section-title">Wallet</p>
-        <div className="prov-card" style={{ marginBottom:20 }}>
-          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom: holds.length ? 12 : 0 }}>
-            <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-              <span className="material-symbols-outlined" style={{ color:'var(--blue)', fontSize:20 }}>account_balance_wallet</span>
-              <div>
-                <strong style={{ fontSize:15 }}>{fmt(wallet.balance)}</strong>
-                <div style={{ fontSize:11, color:'var(--text-muted)' }}>Available balance</div>
+            {holds.map((h, i) => (
+              <div
+                key={i}
+                style={{
+                  padding: '8px 0',
+                  borderTop: '1px solid var(--border)',
+                  fontSize: 12,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  color: '#92400E',
+                }}
+              >
+                <span>Hold for job #{h.jobId.slice(-6)} — scheduled booking</span>
+                <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{fmt(h.amount)}</strong>
               </div>
-            </div>
-            {holds.length > 0 && (
-              <span style={{ fontSize:12, color:'#D97706', fontWeight:600 }}>
-                {fmt(holds.reduce((s,h) => s + h.amount, 0))} on hold
-              </span>
+            ))}
+            {holds.length === 0 && (
+              <Text type="supporting" size="xs" display="block" style={{ marginTop: 8 }}>
+                No active holds · holds appear for scheduled bookings
+              </Text>
             )}
-          </div>
-          {holds.map((h, i) => (
-            <div key={i} style={{ padding:'8px 0', borderTop:'1px solid var(--border)', fontSize:12, display:'flex', justifyContent:'space-between', color:'#92400E' }}>
-              <span>Hold for job #{h.jobId.slice(-6)} — scheduled booking</span>
-              <strong>{fmt(h.amount)}</strong>
-            </div>
-          ))}
-          {holds.length === 0 && (
-            <div style={{ fontSize:12, color:'var(--text-muted)' }}>No active holds · holds appear for scheduled bookings</div>
+          </Card>
+        </div>
+
+        <div>
+          <p className="section-title" style={{ marginBottom: 8 }}>My service history</p>
+          {jobs.length === 0 ? (
+            <Card padding={3} variant="muted" elevation="none">
+              <Text type="supporting" size="sm">
+                No service history yet — book your first repair and it will appear here.
+              </Text>
+            </Card>
+          ) : (
+            <Card padding={1} elevation="low">
+              <List hasDividers density="compact">
+                {jobs.map(j => {
+                  const prov = j.providerId ? getProvider(j.providerId) : null;
+                  const cfg = statusConfig[j.status] || { variant: 'neutral', label: j.status };
+                  const issueShort = j.issue && j.issue.length > 40 ? `${j.issue.slice(0, 40)}...` : (j.issue || '');
+                  return (
+                    <ListItem
+                      key={j.id}
+                      label={j.item}
+                      description={
+                        <Text type="supporting" size="xs" hasTabularNumbers>
+                          {issueShort ? `${issueShort} · ` : ''}
+                          {prov?.name || 'Provider not assigned yet'} · {j.date} · ₹{(j.total || 0).toLocaleString('en-IN')}
+                        </Text>
+                      }
+                      startContent={<Avatar name={prov?.name || j.item} size="sm" />}
+                      endContent={
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <Badge variant={cfg.variant} label={cfg.label} />
+                          <ChevronRight size={15} style={{ color: 'var(--muted)' }} />
+                        </div>
+                      }
+                      onClick={() => navigate(`/job/${j.id}`)}
+                    />
+                  );
+                })}
+              </List>
+            </Card>
           )}
         </div>
 
-        {/* My service history — newest first, same hist-row styling as
-            History.jsx. A job with no provider yet shows that plainly;
-            provider names are looked up per job, never assumed. */}
-        <p className="section-title">My service history</p>
-        {jobs.length === 0 ? (
-          <p className="muted" style={{ fontSize: 13, marginBottom: 20 }}>
-            No service history yet — book your first repair and it will appear here.
-          </p>
-        ) : (
-          <div style={{ marginBottom: 20 }}>
-            {jobs.map(j => {
-              const prov = j.providerId ? getProvider(j.providerId) : null;
-              const cfg = statusConfig[j.status] || { badge: 'badge-muted', label: j.status };
-              const issueShort = j.issue && j.issue.length > 40 ? `${j.issue.slice(0, 40)}…` : (j.issue || '');
-              return (
-                <div key={j.id} className="hist-row" role="button" tabIndex={0}
-                  aria-label={`${j.item} — ${prov?.name || 'provider not assigned yet'} — ${cfg.label}`}
-                  onClick={() => navigate(`/job/${j.id}`)}
-                  onKeyDown={e => historyKeyDown(e, j.id)}>
-                  <div className="avatar">
-                    <span className="material-symbols-outlined">build</span>
-                  </div>
-                  <div className="info">
-                    <strong>{j.item}</strong>
-                    {issueShort && <span>{issueShort}</span>}
-                    <span>
-                      {prov?.name || 'Provider not assigned yet'} · {j.date} · ₹{(j.total || 0).toLocaleString('en-IN')}
-                    </span>
-                  </div>
-                  <span className={`badge ${cfg.badge}`}>{cfg.label}</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <Divider />
 
-        <hr className="divider" />
+        <Button
+          variant="secondary"
+          width="100%"
+          icon={<LogOut size={16} />}
+          label="Log out"
+          onClick={handleLogout}
+        />
 
-        <button className="btn btn-outline" onClick={handleLogout}>
-          <span className="material-symbols-outlined">logout</span> Log out
-        </button>
-
-        <p style={{ textAlign:'center', fontSize:11, color:'var(--text-muted)', marginTop:16 }}>
+        <Text type="supporting" size="xs" justify="center" display="block" style={{ marginTop: 4 }}>
           FixMate v1.0.0
-          {/* Note: the old "Implementation checklist" link pointed at /checklist,
-              which has no route in this app, so it was removed rather than
-              sending users to a dead link. */}
-        </p>
+        </Text>
       </div>
 
       <BottomTabs />

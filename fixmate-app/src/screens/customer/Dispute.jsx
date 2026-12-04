@@ -1,26 +1,34 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { CheckCircle2, Clock, Gavel, UploadCloud, X } from 'lucide-react';
+import { Badge } from '@astryxdesign/core/Badge';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { ClickableCard } from '@astryxdesign/core/ClickableCard';
+import { Divider } from '@astryxdesign/core/Divider';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
 import { getJob, getProvider, createDispute, getDisputes, fmt } from '../../store';
 import { useToast } from '../../context/ToastContext';
 import TopBar from '../../components/TopBar';
 
 const CATEGORIES = [
-  { id: 'wrong_diagnosis',   label: 'Wrong Diagnosis',      desc: 'Diagnosis was incorrect or unnecessary parts replaced' },
-  { id: 'unexpected_charge', label: 'Unexpected Charge',    desc: 'Billed amount exceeded approved quote or visiting fee' },
-  { id: 'damage',            label: 'Property Damage',      desc: 'Appliance or home property was damaged during service' },
-  { id: 'poor_repair',       label: 'Poor / Failed Repair', desc: 'The issue recurred immediately or was not fixed' },
-  { id: 'no_show',           label: 'Provider No-Show',     desc: 'Specialist did not arrive at the scheduled time' },
-  { id: 'other',             label: 'Other Issue',          desc: 'Professional misconduct or other complaints' },
+  { id: 'wrong_diagnosis', label: 'Wrong Diagnosis', desc: 'Diagnosis was incorrect or unnecessary parts replaced' },
+  { id: 'unexpected_charge', label: 'Unexpected Charge', desc: 'Billed amount exceeded approved quote or visiting fee' },
+  { id: 'damage', label: 'Property Damage', desc: 'Appliance or home property was damaged during service' },
+  { id: 'poor_repair', label: 'Poor / Failed Repair', desc: 'The issue recurred immediately or was not fixed' },
+  { id: 'no_show', label: 'Provider No-Show', desc: 'Specialist did not arrive at the scheduled time' },
+  { id: 'other', label: 'Other Issue', desc: 'Professional misconduct or other complaints' },
 ];
 
 export default function Dispute() {
   const { jobId } = useParams();
-  const navigate  = useNavigate();
-  const toast     = useToast();
-  const job       = getJob(jobId);
-  const prov      = job ? getProvider(job.providerId) : null;
+  const navigate = useNavigate();
+  const toast = useToast();
+  const job = getJob(jobId);
+  const prov = job ? getProvider(job.providerId) : null;
 
-  // Check if dispute already exists for this job
   const existingDisputes = getDisputes({ jobId });
   const existing = existingDisputes[0];
 
@@ -30,10 +38,11 @@ export default function Dispute() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  if (!job) {
-    navigate('/history');
-    return null;
-  }
+  useEffect(() => {
+    if (!job) navigate('/history', { replace: true });
+  }, [job, navigate]);
+
+  if (!job) return null;
 
   function handlePhotoUpload(e) {
     const files = Array.from(e.target.files || []);
@@ -81,51 +90,50 @@ export default function Dispute() {
     navigate(`/job/${job.id}`);
   }
 
+  const existingCategoryLabel = existing
+    ? (CATEGORIES.find(c => c.id === existing.category)?.label || existing.category)
+    : '';
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: '100%' }}>
-      <TopBar title={existing ? "Dispute Status" : "Report a Problem"} back backTo={`/job/${jobId}`} />
+      <TopBar title={existing ? 'Dispute Status' : 'Report a Problem'} back backTo={`/job/${jobId}`} />
 
       <div className="body screen-enter" style={{ paddingBottom: 32 }}>
-        {/* Existing Dispute Banner */}
         {existing ? (
-          <div>
-            <div style={{
-              padding: '16px', borderRadius: 10,
-              background: existing.status === 'resolved' ? 'var(--green-bg, #DCFCE7)' : '#FEF3C7',
-              border: `1px solid ${existing.status === 'resolved' ? 'var(--green)' : '#D97706'}`,
-              marginBottom: 16
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <span className="material-symbols-outlined" style={{ color: existing.status === 'resolved' ? 'var(--green)' : '#D97706' }}>
-                  {existing.status === 'resolved' ? 'verified' : 'hourglass_top'}
-                </span>
-                <strong style={{ fontSize: 15 }}>
-                  {existing.status === 'resolved' ? 'Dispute Resolved' : 'Dispute Under Investigation'}
-                </strong>
-              </div>
-              <p style={{ margin: '0 0 8px', fontSize: 13, color: 'var(--text)' }}>
-                Ticket ID: <strong>{existing.id}</strong> · Filed on {existing.date}
-              </p>
-              <div style={{ fontSize: 12, color: 'var(--gray)' }}>
-                Category: <strong>{CATEGORIES.find(c => c.id === existing.category)?.label || existing.category}</strong>
-              </div>
-              {existing.resolution && (
-                <div style={{ marginTop: 10, padding: 10, background: '#fff', borderRadius: 6, fontSize: 13 }}>
-                  <strong>Resolution:</strong> {existing.resolution}
-                </div>
-              )}
-            </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <Banner
+              status={existing.status === 'resolved' ? 'success' : 'warning'}
+              icon={existing.status === 'resolved' ? <CheckCircle2 size={18} /> : <Clock size={18} />}
+              title={existing.status === 'resolved' ? 'Dispute Resolved' : 'Dispute Under Investigation'}
+              description={`Ticket ${existing.id} · Filed on ${existing.date} · Category: ${existingCategoryLabel}`}
+            />
 
-            <div className="prov-card" style={{ marginBottom: 16 }}>
-              <p className="section-title" style={{ margin: '0 0 8px', fontSize: 13 }}>Your Statement</p>
-              <p style={{ margin: 0, fontSize: 13, color: 'var(--text)', lineHeight: 1.5 }}>
-                {existing.description}
-              </p>
+            {existing.resolution && (
+              <Card padding={3} variant="muted" elevation="none">
+                <Heading level={4} style={{ margin: '0 0 6px', fontSize: 13 }}>Resolution</Heading>
+                <Text size="sm" display="block">{existing.resolution}</Text>
+                {existing.resolutionAction === 'reassigned_24h' && (
+                  <div style={{ marginTop: 10 }}>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      label="View Reassigned Specialist & Fresh OTP"
+                      onClick={() => navigate(`/tracking/${job.id}`)}
+                    />
+                  </div>
+                )}
+              </Card>
+            )}
+
+            <Card padding={3} elevation="low">
+              <Heading level={4} style={{ margin: '0 0 8px', fontSize: 13 }}>Your Statement</Heading>
+              <Text size="sm" display="block" style={{ lineHeight: 1.5 }}>{existing.description}</Text>
               {existing.evidence && existing.evidence.length > 0 && (
-                <div style={{ marginTop: 12 }}>
-                  <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--gray)', display: 'block', marginBottom: 6 }}>
+                <>
+                  <Divider style={{ margin: '12px 0' }} />
+                  <Text type="supporting" size="xs" weight="semibold" display="block" style={{ marginBottom: 6 }}>
                     Attached Evidence ({existing.evidence.length})
-                  </span>
+                  </Text>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     {existing.evidence.map((p, i) => (
                       <img
@@ -136,60 +144,60 @@ export default function Dispute() {
                       />
                     ))}
                   </div>
-                </div>
+                </>
               )}
-            </div>
+            </Card>
 
-            <button className="btn btn-outline" style={{ width: '100%' }} onClick={() => navigate(`/job/${job.id}`)}>
-              Back to Job Details
-            </button>
+            <Button
+              variant="secondary"
+              width="100%"
+              label="Back to Job Details"
+              onClick={() => navigate(`/job/${job.id}`)}
+            />
           </div>
         ) : (
-          <form onSubmit={handleSubmit}>
-            {/* Job Summary */}
-            <div className="prov-card" style={{ marginBottom: 16 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <strong style={{ fontSize: 14 }}>{job.item}</strong>
-                  <span className="meta" style={{ display: 'block', fontSize: 12 }}>
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <Card padding={3} elevation="low">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                <div style={{ minWidth: 0 }}>
+                  <Text weight="bold" size="sm" display="block">{job.item}</Text>
+                  <Text type="supporting" size="xs" hasTabularNumbers display="block">
                     Provider: {prov?.name || 'Assigned Provider'} · {fmt(job.total)}
-                  </span>
+                  </Text>
                 </div>
-                <span className="badge badge-info">{job.status}</span>
+                <Badge variant="info" label={job.status} />
+              </div>
+            </Card>
+
+            <div>
+              <p className="section-title" style={{ marginBottom: 8 }}>Select Issue Category</p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {CATEGORIES.map(c => {
+                  const selected = category === c.id;
+                  return (
+                    <label key={c.id} style={{ cursor: 'pointer', display: 'block' }}>
+                      <Card padding={2.5} variant={selected ? 'blue' : 'default'} elevation="low">
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                          <input
+                            type="radio"
+                            name="disputeCategory"
+                            checked={selected}
+                            onChange={() => setCategory(c.id)}
+                            style={{ marginTop: 3 }}
+                          />
+                          <div style={{ minWidth: 0 }}>
+                            <Text size="sm" weight="bold" display="block">{c.label}</Text>
+                            <Text type="supporting" size="xs" display="block">{c.desc}</Text>
+                          </div>
+                        </div>
+                      </Card>
+                    </label>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Category Selection */}
-            <p className="section-title">Select Issue Category</p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
-              {CATEGORIES.map(c => (
-                <label
-                  key={c.id}
-                  style={{
-                    display: 'flex', alignItems: 'flex-start', gap: 10,
-                    padding: '10px 12px', borderRadius: 8,
-                    border: category === c.id ? '2px solid var(--blue)' : '1px solid var(--border)',
-                    background: category === c.id ? '#EFF6FF' : '#fff',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <input
-                    type="radio"
-                    name="disputeCategory"
-                    checked={category === c.id}
-                    onChange={() => setCategory(c.id)}
-                    style={{ marginTop: 3 }}
-                  />
-                  <div>
-                    <strong style={{ fontSize: 13, display: 'block', color: 'var(--text)' }}>{c.label}</strong>
-                    <span style={{ fontSize: 11, color: 'var(--gray)' }}>{c.desc}</span>
-                  </div>
-                </label>
-              ))}
-            </div>
-
-            {/* Description Field */}
-            <div className="field" style={{ marginBottom: 16 }}>
+            <div className="field" style={{ marginBottom: 0 }}>
               <label htmlFor="dispDesc">Explain What Happened</label>
               <textarea
                 id="dispDesc"
@@ -202,31 +210,30 @@ export default function Dispute() {
               {error && <p className="field-err">{error}</p>}
             </div>
 
-            {/* Photo Evidence Upload */}
-            <div className="field" style={{ marginBottom: 20 }}>
+            <div className="field" style={{ marginBottom: 0 }}>
               <label>Supporting Evidence / Photos</label>
-              <div
-                style={{
-                  border: '2px dashed var(--border)', borderRadius: 8, padding: 14,
-                  textAlign: 'center', background: '#F8FAFC', cursor: 'pointer'
-                }}
+              <ClickableCard
+                padding={3}
+                variant="muted"
+                elevation="none"
                 onClick={() => document.getElementById('dispPhotoInput')?.click()}
+                style={{ width: '100%', textAlign: 'center', borderStyle: 'dashed' }}
               >
-                <span className="material-symbols-outlined" style={{ fontSize: 28, color: 'var(--blue)' }}>
-                  upload_file
-                </span>
-                <span style={{ display: 'block', fontSize: 12, color: 'var(--gray)', marginTop: 4 }}>
-                  Attach photos of incomplete work, invoice mismatch, or damage
-                </span>
-                <input
-                  id="dispPhotoInput"
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  style={{ display: 'none' }}
-                  onChange={handlePhotoUpload}
-                />
-              </div>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                  <UploadCloud size={26} style={{ color: 'var(--blue)' }} />
+                  <Text type="supporting" size="xs">
+                    Attach photos of incomplete work, invoice mismatch, or damage
+                  </Text>
+                </div>
+              </ClickableCard>
+              <input
+                id="dispPhotoInput"
+                type="file"
+                accept="image/*"
+                multiple
+                style={{ display: 'none' }}
+                onChange={handlePhotoUpload}
+              />
 
               {evidence.length > 0 && (
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
@@ -239,15 +246,25 @@ export default function Dispute() {
                       />
                       <button
                         type="button"
+                        aria-label="Remove evidence photo"
                         onClick={() => removePhoto(i)}
                         style={{
-                          position: 'absolute', top: -6, right: -6, width: 20, height: 20,
-                          borderRadius: '50%', background: 'var(--red)', color: '#fff',
-                          border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          fontSize: 12, cursor: 'pointer'
+                          position: 'absolute',
+                          top: -6,
+                          right: -6,
+                          width: 20,
+                          height: 20,
+                          borderRadius: '50%',
+                          background: 'var(--red)',
+                          color: '#fff',
+                          border: 'none',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          cursor: 'pointer',
                         }}
                       >
-                        ×
+                        <X size={12} />
                       </button>
                     </div>
                   ))}
@@ -255,16 +272,15 @@ export default function Dispute() {
               )}
             </div>
 
-            {/* Submit */}
-            <button
+            <Button
               type="submit"
-              className={`btn btn-primary${submitting ? ' loading' : ''}`}
-              disabled={submitting}
-              style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
-            >
-              <span className="material-symbols-outlined">gavel</span>
-              {submitting ? 'Submitting Dispute...' : 'Submit to Trust & Safety Team'}
-            </button>
+              variant="primary"
+              size="lg"
+              width="100%"
+              isLoading={submitting}
+              icon={<Gavel size={18} />}
+              label={submitting ? 'Submitting Dispute...' : 'Submit to Trust & Safety Team'}
+            />
           </form>
         )}
       </div>

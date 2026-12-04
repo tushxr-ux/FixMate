@@ -1,6 +1,25 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getJob, saveJob, getProvider, getUserById, fmt, addNotif, saveConfirmationCall } from '../../store';
+import {
+  Camera,
+  CheckCircle2,
+  ClipboardCheck,
+  ExternalLink,
+  Map as MapIcon,
+  MapPin,
+  Phone,
+  UploadCloud,
+  Wrench,
+} from 'lucide-react';
+import { Avatar } from '@astryxdesign/core/Avatar';
+import { Badge } from '@astryxdesign/core/Badge';
+import { Banner } from '@astryxdesign/core/Banner';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Divider } from '@astryxdesign/core/Divider';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Text } from '@astryxdesign/core/Text';
+import { getJob, saveJob, getProvider, getUserById, ensureVisitOtp, fmt, addNotif, saveConfirmationCall } from '../../store';
 import { useToast } from '../../context/ToastContext';
 import TopBar from '../../components/TopBar';
 import MapView from '../../components/MapView';
@@ -9,7 +28,7 @@ export default function ProviderJob() {
   const { jobId } = useParams();
   const navigate  = useNavigate();
   const toast     = useToast();
-  const [job, setJob] = useState(() => getJob(jobId));
+  const [job, setJob] = useState(() => ensureVisitOtp(getJob(jobId)));
   const [showMap, setShowMap] = useState(false);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelReason, setCancelReason] = useState('Customer unavailable / no-show');
@@ -19,6 +38,8 @@ export default function ProviderJob() {
   // from the existing after-repair evidence photo, which stays as-is.
   const [afterNote, setAfterNote] = useState(job?.conditionAfter?.note || '');
   const [afterCondPhoto, setAfterCondPhoto] = useState(job?.conditionAfter?.photoUrl || '');
+  const [workDonePhoto, setWorkDonePhoto] = useState('');
+  const [workDoneNote, setWorkDoneNote] = useState('');
   const [completing, setCompleting] = useState(false);
   const [otpInput, setOtpInput] = useState('');
   const [otpError, setOtpError] = useState('');
@@ -119,6 +140,49 @@ export default function ProviderJob() {
     toast.success('After-condition photo attached.');
   }
 
+  function handleWorkDoneFile(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      if (ev.target?.result) setWorkDonePhoto(ev.target.result);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleSaveWorkDonePhoto() {
+    if (!workDonePhoto) {
+      toast.warn('Select or snap a work-done photo first.');
+      return;
+    }
+    const nextEvidence = [
+      ...(job.evidence || []),
+      {
+        type: 'after',
+        label: 'Work-Done Photo (Post-Payment)',
+        note: workDoneNote.trim(),
+        url: workDonePhoto,
+        at: Date.now(),
+      },
+    ];
+    const updated = {
+      ...job,
+      evidence: nextEvidence,
+      workDonePhotoAt: Date.now(),
+    };
+    saveJob(updated);
+    setJob(updated);
+    setWorkDonePhoto('');
+    setWorkDoneNote('');
+    if (job.customerId) {
+      addNotif(job.customerId, {
+        title: 'Work-Done Photo Uploaded',
+        text: `${prov?.name || 'Your technician'} uploaded the final work-done photo for ${job.item}.`,
+      });
+    }
+    toast.success('Work-done photo saved to service record!');
+  }
+
   function handleCompleteJob() {
     setCompleting(true);
     setTimeout(() => {
@@ -165,49 +229,39 @@ export default function ProviderJob() {
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: '100%' }}>
       <TopBar title="Job Details" back backTo="/provider" />
 
-      <div className="body screen-enter" style={{ paddingBottom: 32 }}>
-        {/* Status banner */}
-        <div style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '12px 16px', borderRadius: 8, marginBottom: 14,
-          background: job.status === 'completed' ? 'var(--green-bg, #DCFCE7)' :
-                      job.status === 'matched' ? 'var(--blue-50, #EFF6FF)' :
-                      '#FEF3C7',
-          color: job.status === 'completed' ? 'var(--green, #16A34A)' :
-                 job.status === 'matched' ? 'var(--blue, #1A56DB)' :
-                 '#92400E',
-          fontWeight: 600, fontSize: 13
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span className="material-symbols-outlined" style={{ fontSize: 18 }}>
-              {job.status === 'completed' ? 'check_circle' : 'pending_actions'}
-            </span>
-            <span>Status: {statusLabel}</span>
-          </div>
-          {job.total > 0 && <span style={{ fontWeight: 700 }}>{fmt(job.total)}</span>}
-        </div>
+      <div className="body screen-enter" style={{ paddingBottom: 32, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <Banner
+          status={job.status === 'completed' ? 'success' : job.status === 'matched' ? 'info' : 'warning'}
+          icon={job.status === 'completed' ? <CheckCircle2 size={18} /> : <ClipboardCheck size={18} />}
+          title={`Status: ${statusLabel}`}
+          endContent={job.total > 0 ? <Badge variant="neutral" label={fmt(job.total)} /> : null}
+        />
+
+        {job.reassigned && (
+          <Banner
+            status="warning"
+            title={`Priority Admin Reassignment · SLA Within ${job.prioritySlaHours || 24} hrs`}
+            description="Complete this repair immediately within 24 hours. Enter the customer's fresh 4-digit Visit OTP on arrival to unlock diagnosis."
+          />
+        )}
 
         {/* Customer & Location Card */}
-        <div className="prov-card" style={{ marginBottom: 14 }}>
-          <p className="section-title" style={{ margin: '0 0 10px', fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-            Customer Information
-          </p>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div className="avatar" style={{ background: 'var(--blue-50, #EFF6FF)', color: 'var(--blue, #1A56DB)' }}>
-                {customer?.avatar || 'CU'}
-              </div>
-              <div>
-                <strong style={{ fontSize: 15, display: 'block' }}>{customer?.name || 'Customer'}</strong>
-                <span className="meta" style={{ fontSize: 12 }}>
+        <Card padding={3} elevation="low">
+          <Heading level={4} style={{ margin: '0 0 10px', fontSize: 14 }}>Customer Information</Heading>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+              <Avatar name={customer?.name || 'Customer'} size="md" />
+              <div style={{ minWidth: 0 }}>
+                <Text size="sm" weight="bold" display="block">{customer?.name || 'Customer'}</Text>
+                <Text type="supporting" size="xs" display="block">
                   {phoneVisible
                     ? (customer?.phone || 'Phone number not available')
                     : 'Phone number will be visible after acceptance'}
-                </span>
+                </Text>
               </div>
             </div>
             {customer?.phone && phoneVisible && (
-              <a 
+              <a
                 href={`tel:${customer.phone}`}
                 className="btn btn-outline btn-sm"
                 onClick={() => {
@@ -215,51 +269,51 @@ export default function ProviderJob() {
                   const fresh = getJob(job.id);
                   if (fresh) setJob(fresh);
                 }}
-                style={{ display: 'flex', alignItems: 'center', gap: 4, textDecoration: 'none' }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, textDecoration: 'none', flexShrink: 0 }}
               >
-                <span className="material-symbols-outlined" style={{ fontSize: 16 }}>call</span>
-                Call
+                <Phone size={14} /> Call
               </a>
             )}
           </div>
 
           {job.confirmationCall && (
-            <div style={{ marginTop: 8, marginBottom: 4, padding: '6px 10px', background: 'var(--green-bg, #DCFCE7)', borderRadius: 6, fontSize: 11, color: 'var(--green, #16A34A)' }}>
-              ✓ Customer confirmation call logged ({new Date(job.confirmationCall.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })})
+            <div style={{ marginBottom: 10, padding: '8px 10px', background: 'var(--green-bg)', borderRadius: 6, fontSize: 12, color: 'var(--green)', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <CheckCircle2 size={14} />
+              <span>
+                Customer confirmation call logged ({new Date(job.confirmationCall.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })})
+              </span>
             </div>
           )}
 
-          <div style={{ borderTop: '1px solid var(--border)', paddingTop: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13 }}>
-              <span className="material-symbols-outlined" style={{ color: 'var(--blue)', fontSize: 18, marginTop: 2 }}>location_on</span>
-              <div>
-                <strong style={{ display: 'block', color: 'var(--text)' }}>Service Location</strong>
-                <span style={{ color: 'var(--gray)' }}>{job.location?.address || 'Thakur Village, Kandivali East, Mumbai'}</span>
-              </div>
+          <Divider style={{ margin: '8px 0 10px' }} />
+
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13 }}>
+            <MapPin size={17} style={{ color: 'var(--blue)', marginTop: 2, flexShrink: 0 }} />
+            <div style={{ minWidth: 0 }}>
+              <Text size="sm" weight="bold" display="block">Service Location</Text>
+              <Text type="supporting" size="xs" display="block">{job.location?.address || 'Thakur Village, Kandivali East, Mumbai'}</Text>
             </div>
           </div>
-        </div>
+        </Card>
 
         {/* Job Details Card */}
-        <div className="prov-card" style={{ marginBottom: 14 }}>
-          <p className="section-title" style={{ margin: '0 0 10px', fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-            Issue Details
-          </p>
+        <Card padding={3} elevation="low">
+          <Heading level={4} style={{ margin: '0 0 8px', fontSize: 14 }}>Issue Details</Heading>
           {[
             { label: 'Category', value: job.category },
-            { label: 'Item',     value: job.item },
-            { label: 'Issue',    value: job.issue },
+            { label: 'Item', value: job.item },
+            { label: 'Issue', value: job.issue },
             { label: 'Booking Type', value: job.mode === 'scheduled' ? `Scheduled: ${job.scheduledTime || 'Selected Slot'}` : 'Immediate Dispatch' },
-            { label: 'Visiting Fee', value: fmt(job.visitingFee || 50) + ' (Guaranteed)' },
-          ].map(({ label, value }) => (
-            <div key={label} className="line-item" style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+            { label: 'Visiting Fee', value: `${fmt(job.visitingFee || 50)} (Guaranteed)` },
+          ].map(({ label, value }, idx) => (
+            <div key={label} className="line-item" style={{ padding: '8px 0', borderBottom: idx < 4 ? '1px solid var(--border)' : 'none' }}>
               <div className="li-label" style={{ fontSize: 13 }}><strong>{label}</strong></div>
-              <div className="li-value" style={{ textAlign: 'right', maxWidth: '60%', fontSize: 13 }}>{value}</div>
+              <div className="li-value" style={{ textAlign: 'right', maxWidth: '60%', fontSize: 13, whiteSpace: 'normal' }}>{value}</div>
             </div>
           ))}
 
           {job.diagnosis && (
-            <div style={{ marginTop: 12, padding: '10px 12px', background: '#F8FAFC', borderRadius: 6, fontSize: 13 }}>
+            <div style={{ marginTop: 12, padding: '10px 12px', background: 'var(--surface-muted)', borderRadius: 8, fontSize: 13 }}>
               <strong style={{ display: 'block', marginBottom: 4, color: 'var(--blue)' }}>Diagnosis Filed:</strong>
               <div>{job.diagnosis}</div>
               {job.diagnosisNotes && (
@@ -272,43 +326,43 @@ export default function ProviderJob() {
 
           {job.parts && job.parts.length > 0 && (
             <div style={{ marginTop: 12 }}>
-              <strong style={{ fontSize: 13, display: 'block', marginBottom: 6 }}>Quoted Parts & Labour:</strong>
+              <Divider style={{ margin: '0 0 10px' }} />
+              <Text size="xs" weight="bold" display="block" style={{ marginBottom: 6 }}>Quoted Parts &amp; Labour</Text>
               {job.parts.map((p, i) => (
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-                  <span>• {p.name}</span>
-                  <span style={{ fontWeight: 600 }}>{fmt(p.cost)}</span>
+                  <span>{p.name}</span>
+                  <span style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{fmt(p.cost)}</span>
                 </div>
               ))}
               {job.labour > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
-                  <span>• Labour Charges</span>
-                  <span style={{ fontWeight: 600 }}>{fmt(job.labour)}</span>
+                  <span>Labour Charges</span>
+                  <span style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{fmt(job.labour)}</span>
                 </div>
               )}
               {job.addOns && job.addOns.map((a, i) => (
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--blue)', marginBottom: 4 }}>
                   <span>+ Revision: {a.name}</span>
-                  <span style={{ fontWeight: 600 }}>{fmt(a.cost)}</span>
+                  <span style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{fmt(a.cost)}</span>
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </Card>
 
-        {/* Real Map Directions Preview */}
-        <div style={{ marginBottom: 14 }}>
-          <button 
-            className="btn btn-outline" 
-            style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginBottom: 8 }}
+        {/* Map Directions Preview */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <Button
+            variant="secondary"
+            width="100%"
+            icon={<MapIcon size={17} />}
+            label={showMap ? 'Hide Route Map' : 'Show Route on Map'}
             onClick={() => setShowMap(!showMap)}
-          >
-            <span className="material-symbols-outlined" style={{ fontSize: 18 }}>map</span>
-            {showMap ? 'Hide Route Map' : 'Show Route on Map'}
-          </button>
+          />
 
           {showMap && (
-            <div style={{ height: 220, borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)', marginBottom: 8 }}>
-              <MapView 
+            <div style={{ height: 220, borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border)' }}>
+              <MapView
                 center={job.location ? [job.location.lat, job.location.lng] : [19.2085, 72.8735]}
                 zoom={14}
                 customerPos={job.location ? [job.location.lat, job.location.lng] : [19.2085, 72.8735]}
@@ -321,168 +375,164 @@ export default function ProviderJob() {
             </div>
           )}
 
-          <a 
+          <a
             href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(job.location?.address || 'Thakur Village, Kandivali East, Mumbai')}`}
-            target="_blank" 
+            target="_blank"
             rel="noreferrer"
-            className="btn btn-ghost" 
+            className="btn btn-ghost"
             style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 13 }}
           >
-            <span className="material-symbols-outlined" style={{ fontSize: 16 }}>open_in_new</span>
+            <ExternalLink size={15} />
             Open Turn-by-Turn in Google Maps
           </a>
         </div>
 
         {/* Action Buttons based on status */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {job.status === 'matched' && (
             <div style={{ display: 'flex', gap: 10 }}>
-              <button 
-                className="btn btn-outline" 
-                style={{ flex: 1, borderColor: 'var(--red)', color: 'var(--red)' }}
-                onClick={handleDecline}
-              >
-                Decline
-              </button>
-              <button 
-                className="btn btn-primary" 
-                style={{ flex: 2 }}
-                onClick={handleAccept}
-              >
-                Accept Job
-              </button>
+              <div style={{ flex: 1 }}>
+                <Button variant="destructive" width="100%" label="Decline" onClick={handleDecline} />
+              </div>
+              <div style={{ flex: 2 }}>
+                <Button variant="primary" width="100%" label="Accept Job" onClick={handleAccept} />
+              </div>
             </div>
           )}
 
           {job.status === 'accepted' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {/* Provider arrived — enter the customer's OTP to start work */}
-              <div className="prov-card" style={{ marginBottom: 0 }}>
-                <p className="section-title" style={{ margin: '0 0 8px' }}>
+              <Card padding={3} elevation="low">
+                <Heading level={4} style={{ margin: '0 0 8px', fontSize: 14 }}>
                   Provider arrived — enter customer&apos;s OTP to start work
-                </p>
+                </Heading>
                 {job.otpVerified ? (
-                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--green-text)' }}>
-                    ✓ OTP verified — work may start.
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: 'var(--green)' }}>
+                    <CheckCircle2 size={16} />
+                    <span>OTP verified — work may start.</span>
                   </div>
                 ) : job.otp ? (
                   <>
-                    <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: '0 0 10px' }}>
-                      Ask the customer for the 4-digit visit OTP shown in their
-                      app. Work must not start until it matches.
-                    </p>
+                    <Text type="supporting" size="xs" display="block" style={{ lineHeight: 1.5, marginBottom: 10 }}>
+                      Ask the customer for the 4-digit visit OTP shown in their app. Work must not start until it matches.
+                    </Text>
                     <div style={{ display: 'flex', gap: 8 }}>
                       <input
-                        type="text" inputMode="numeric" autoComplete="one-time-code"
-                        placeholder="4-digit OTP" maxLength={4} value={otpInput}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        placeholder="4-digit OTP"
+                        maxLength={4}
+                        value={otpInput}
                         onChange={e => { setOtpInput(e.target.value.replace(/\D/g, '')); setOtpError(''); }}
                         aria-label="Customer visit OTP"
-                        style={{ flex: 1, padding: '12px 14px', borderRadius: 12, border: '1.5px solid var(--border)', fontSize: 16, letterSpacing: 4, textAlign: 'center' }}
+                        style={{ flex: 1, padding: '12px 14px', borderRadius: 12, border: '1.5px solid var(--border)', fontSize: 16, letterSpacing: 4, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}
                       />
-                      <button type="button" className="btn btn-primary" style={{ width: 'auto' }}
-                        onClick={handleVerifyOtp} disabled={otpInput.length !== 4}>
-                        Verify
-                      </button>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        label="Verify"
+                        isDisabled={otpInput.length !== 4}
+                        onClick={handleVerifyOtp}
+                      />
                     </div>
-                    {otpError && <p style={{ fontSize: 12, color: 'var(--red)', margin: '8px 0 0' }}>{otpError}</p>}
+                    {otpError && <Text size="xs" style={{ color: 'var(--red)', marginTop: 8 }} display="block">{otpError}</Text>}
                   </>
                 ) : (
-                  <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5, margin: 0 }}>
-                    No visit OTP was set for this job (booking made before OTP
-                    verification was added) — verification is skipped for this job.
-                  </p>
+                  <Text type="supporting" size="xs" display="block" style={{ lineHeight: 1.5 }}>
+                    No visit OTP was set for this job — verification is skipped for this job.
+                  </Text>
                 )}
-              </div>
+              </Card>
 
-              <button
-                className="btn btn-primary"
-                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}
-                disabled={!otpPassed}
-                onClick={() => navigate(`/provider/diagnose/${job.id}`)}
-              >
-                <span className="material-symbols-outlined" style={{ fontSize: 18 }}>medical_information</span>
-                {otpPassed ? 'Arrived & Start Diagnosis' : 'Enter the correct OTP to start'}
-              </button>
+              {otpPassed && (
+                <Button
+                  variant="primary"
+                  size="lg"
+                  width="100%"
+                  icon={<ClipboardCheck size={17} />}
+                  label="Upload Diagnosis & Evidence"
+                  onClick={() => navigate(`/provider/diagnose/${job.id}`)}
+                />
+              )}
             </div>
           )}
 
           {job.status === 'quote_sent' && (
-            <div style={{ textAlign: 'center', padding: '14px', background: '#EFF6FF', borderRadius: 8 }}>
-              <p style={{ margin: '0 0 8px', fontSize: 13, color: 'var(--blue)', fontWeight: 600 }}>
+            <Card variant="blue" padding={3.5} elevation="none" style={{ textAlign: 'center' }}>
+              <Text size="sm" weight="bold" hasTabularNumbers display="block" style={{ color: 'var(--blue)', marginBottom: 4 }}>
                 Quote Submitted ({fmt(job.total)})
-              </p>
-              <span style={{ fontSize: 12, color: 'var(--gray)' }}>
+              </Text>
+              <Text type="supporting" size="xs" display="block" style={{ marginBottom: 10 }}>
                 Waiting for customer to approve from their app.
-              </span>
-              <button 
-                className="btn btn-outline btn-sm" 
-                style={{ marginTop: 10 }}
+              </Text>
+              <Button
+                variant="secondary"
+                size="sm"
+                label="Modify / Review Quote"
                 onClick={() => navigate(`/provider/quote/${job.id}`)}
-              >
-                Modify / Review Quote
-              </button>
-            </div>
+              />
+            </Card>
           )}
 
           {job.status === 'in_progress' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {/* §5.4: Reassembly obligation banner for provider if revision was declined */}
               {job.reassembled === 'pending' && (
-                <div style={{ padding: '12px', background: '#FEF2F2', border: '1px solid #EF4444', borderRadius: 8 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#DC2626', fontWeight: 700, fontSize: 13 }}>
-                    <span className="material-symbols-outlined" style={{ fontSize: 18 }}>build</span>
-                    Reassembly Obligation Active (§5.4)
+                <Card padding={3} variant="red" elevation="none">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--red)', fontWeight: 700, fontSize: 13, marginBottom: 4 }}>
+                    <Wrench size={16} />
+                    <span>Reassembly Obligation Active (§5.4)</span>
                   </div>
-                  <p style={{ margin: '4px 0 8px', fontSize: 12, color: '#991B1B', lineHeight: 1.4 }}>
+                  <Text size="xs" display="block" style={{ color: '#991B1B', lineHeight: 1.45, marginBottom: 10 }}>
                     Customer declined revision. You must safely reassemble the {job.item} back to its initial state before ending the visit.
-                  </p>
-                  <button
+                  </Text>
+                  <Button
                     type="button"
-                    className="btn btn-outline btn-sm"
-                    style={{ borderColor: '#DC2626', color: '#DC2626', fontSize: 12 }}
+                    variant="destructive"
+                    size="sm"
+                    label="Confirm Appliance Reassembled"
                     onClick={() => {
                       const updated = { ...job, reassembled: 'completed' };
                       saveJob(updated);
                       setJob(updated);
                       toast.success('Appliance reassembly confirmed.');
                     }}
-                  >
-                    ✓ Confirm Appliance Reassembled
-                  </button>
-                </div>
+                  />
+                </Card>
               )}
               {job.reassembled === 'completed' && (
-                <div style={{ padding: '8px 12px', background: 'var(--green-bg, #DCFCE7)', borderRadius: 6, fontSize: 12, color: 'var(--green, #16A34A)' }}>
-                  ✓ Appliance reassembly verified &amp; documented (§5.4).
-                </div>
+                <Banner
+                  status="success"
+                  title="Appliance reassembly verified"
+                  description="Documented under Section 5.4."
+                />
               )}
 
-              {/* After repair photo upload */}
-              <div style={{ padding: '12px', border: '1px dashed var(--border)', borderRadius: 8 }}>
-                <span style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>
+              <Card padding={3} variant="muted" elevation="none" style={{ borderStyle: 'dashed' }}>
+                <Text size="xs" weight="semibold" display="block" style={{ marginBottom: 6 }}>
                   Upload After-Repair Photo (Proof of work)
-                </span>
-                <input 
-                  type="file" 
-                  accept="image/*" 
-                  id="afterPhotoInput" 
-                  onChange={handlePhotoUpload} 
+                </Text>
+                <input
+                  type="file"
+                  accept="image/*"
+                  id="afterPhotoInput"
+                  onChange={handlePhotoUpload}
                   style={{ fontSize: 12, width: '100%' }}
                 />
                 {afterPhoto && (
                   <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
                     <img src={afterPhoto} alt="After repair" style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 4 }} />
-                    <span style={{ fontSize: 11, color: 'var(--green)' }}>✓ Photo attached</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--green)' }}>
+                      <CheckCircle2 size={13} /> Photo attached
+                    </span>
                   </div>
                 )}
-              </div>
+              </Card>
 
-              {/* After condition — what the item looks like AFTER repair.
-                  Shown to the customer read-only, next to the before record. */}
-              <div style={{ padding: '12px', border: '1px dashed var(--border)', borderRadius: 8 }}>
-                <span style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 6 }}>
+              <Card padding={3} variant="muted" elevation="none" style={{ borderStyle: 'dashed' }}>
+                <Text size="xs" weight="semibold" display="block" style={{ marginBottom: 6 }}>
                   After condition (provider-recorded)
-                </span>
+                </Text>
                 <textarea
                   placeholder="e.g. Body cleaned, vent cover refitted, all screws in place, tested working."
                   value={afterNote}
@@ -501,48 +551,115 @@ export default function ProviderJob() {
                     </>
                   )}
                 </div>
-              </div>
+              </Card>
 
               <div style={{ display: 'flex', gap: 8 }}>
-                <button
-                  className="btn btn-outline"
-                  style={{ flex: 1, fontSize: 12 }}
-                  onClick={() => navigate(`/provider/quote/${job.id}?revision=true`)}
-                >
-                  + Add-on / Revision
-                </button>
-                <button
-                  className="btn btn-primary"
-                  style={{ flex: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
-                  onClick={handleCompleteJob}
-                  disabled={completing}
-                >
-                  <span className="material-symbols-outlined" style={{ fontSize: 18 }}>check_circle</span>
-                  {completing ? 'Completing...' : 'Mark Complete'}
-                </button>
+                <div style={{ flex: 1 }}>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    width="100%"
+                    label="+ Add-on / Revision"
+                    onClick={() => navigate(`/provider/quote/${job.id}?revision=true`)}
+                  />
+                </div>
+                <div style={{ flex: 1.5 }}>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    width="100%"
+                    isLoading={completing}
+                    icon={<CheckCircle2 size={16} />}
+                    label={completing ? 'Completing...' : 'Mark Complete'}
+                    onClick={handleCompleteJob}
+                  />
+                </div>
               </div>
             </div>
           )}
 
           {job.status === 'completed' && (
-            <div style={{ textAlign: 'center', padding: '14px', background: 'var(--green-bg, #DCFCE7)', borderRadius: 8 }}>
-              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--green, #16A34A)', display: 'block' }}>
-                Job Completed Successfully
-              </span>
-              <span style={{ fontSize: 12, color: 'var(--text)' }}>
-                Earnings: {fmt(job.total)} · Rating: {job.rating ? `${job.rating} ★` : 'Awaiting review'}
-              </span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <Banner
+                status="success"
+                title="Job Completed Successfully"
+                description={`Earnings: ${fmt(job.total)} · ${job.txnId ? `Paid (${job.txnId})` : 'Payment settled'} · Rating: ${job.rating ? `${job.rating} / 5` : 'Awaiting review'}`}
+              />
+
+              <Card padding={3.5} elevation="low">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Camera size={17} color="var(--blue)" />
+                    <Heading level={4} style={{ margin: 0, fontSize: 14.5 }}>Work-Done Photo (After Payment)</Heading>
+                  </div>
+                  <Badge
+                    variant={(job.evidence || []).some(e => e.type === 'after') ? 'success' : 'warning'}
+                    label={(job.evidence || []).some(e => e.type === 'after') ? 'Uploaded' : 'Upload Pending'}
+                  />
+                </div>
+                <Text type="supporting" size="xs" display="block" style={{ marginBottom: 10, lineHeight: 1.45 }}>
+                  Upload final completed work photo as permanent service proof for the customer &amp; FixMate Escrow.
+                </Text>
+
+                {(job.evidence || []).filter(e => e.type === 'after').length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+                    {(job.evidence || []).filter(e => e.type === 'after').map((ev, idx) => (
+                      <div key={idx} style={{ padding: 6, borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <img src={ev.url} alt="Work done proof" style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 6 }} />
+                        <div style={{ fontSize: 11 }}>
+                          <strong style={{ display: 'block', color: 'var(--green)' }}>Work-Done Proof #{idx + 1}</strong>
+                          {ev.note && <span style={{ color: 'var(--gray)' }}>{ev.note}</span>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    aria-label="Upload work-done photo"
+                    onChange={handleWorkDoneFile}
+                    style={{ fontSize: 13, width: '100%' }}
+                  />
+                  {workDonePhoto && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <img src={workDonePhoto} alt="Work done preview" style={{ width: 56, height: 56, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--border)' }} />
+                      <Text size="xs" weight="semibold" style={{ color: 'var(--green)' }}>Ready to save</Text>
+                    </div>
+                  )}
+                  <input
+                    type="text"
+                    placeholder="Optional work note (e.g. Tested cooling for 20 mins)"
+                    aria-label="Work-done photo note"
+                    value={workDoneNote}
+                    onChange={e => setWorkDoneNote(e.target.value)}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 16, fontFamily: 'inherit', boxSizing: 'border-box' }}
+                  />
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    width="100%"
+                    icon={<UploadCloud size={15} />}
+                    label="Upload Work-Done Photo"
+                    onClick={handleSaveWorkDonePhoto}
+                  />
+                </div>
+              </Card>
             </div>
           )}
 
           {['matched', 'accepted', 'in_progress'].includes(job.status) && (
-            <button 
-              className="btn btn-ghost"
-              style={{ color: 'var(--red)', fontSize: 12, marginTop: 6 }}
+            <Button
+              variant="ghost"
+              size="sm"
+              width="100%"
+              label="Cancel / Report Issue"
               onClick={() => setShowCancelModal(true)}
-            >
-              Cancel / Report Issue
-            </button>
+            />
           )}
         </div>
       </div>
@@ -550,23 +667,20 @@ export default function ProviderJob() {
       {/* Cancel Modal */}
       {showCancelModal && (
         <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
+          position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           padding: 20, zIndex: 1000
         }}>
-          <div style={{
-            background: '#fff', borderRadius: 12, padding: 20, maxWidth: 360, width: '100%',
-            boxShadow: '0 10px 25px rgba(0,0,0,0.2)'
-          }}>
-            <h4 style={{ margin: '0 0 10px', fontSize: 16 }}>Cancel this Job?</h4>
-            <p className="muted" style={{ margin: '0 0 14px', fontSize: 13 }}>
+          <Card padding={5} elevation="high" style={{ maxWidth: 360, width: '100%' }}>
+            <Heading level={4} style={{ margin: '0 0 8px', fontSize: 16 }}>Cancel this Job?</Heading>
+            <Text type="supporting" size="xs" display="block" style={{ marginBottom: 14, lineHeight: 1.5 }}>
               Select a reason for cancellation. Cancellations are logged in provider performance history.
-            </p>
+            </Text>
 
             <div className="field" style={{ marginBottom: 16 }}>
               <label style={{ fontSize: 12 }}>Reason</label>
-              <select 
-                value={cancelReason} 
+              <select
+                value={cancelReason}
                 onChange={e => setCancelReason(e.target.value)}
                 style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid var(--border)', fontSize: 13 }}
               >
@@ -579,22 +693,14 @@ export default function ProviderJob() {
             </div>
 
             <div style={{ display: 'flex', gap: 10 }}>
-              <button 
-                className="btn btn-outline" 
-                style={{ flex: 1 }}
-                onClick={() => setShowCancelModal(false)}
-              >
-                Back
-              </button>
-              <button 
-                className="btn btn-primary" 
-                style={{ flex: 1, background: 'var(--red)', borderColor: 'var(--red)' }}
-                onClick={handleCancelJob}
-              >
-                Confirm Cancel
-              </button>
+              <div style={{ flex: 1 }}>
+                <Button variant="secondary" width="100%" label="Back" onClick={() => setShowCancelModal(false)} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <Button variant="destructive" width="100%" label="Confirm Cancel" onClick={handleCancelJob} />
+              </div>
             </div>
-          </div>
+          </Card>
         </div>
       )}
     </div>
