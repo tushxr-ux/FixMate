@@ -463,7 +463,7 @@ export default function Website() {
 
               <HairlineDispatchFigure
                 expanded
-                label="Isometric illustration of FixMate hyperlocal radar matching a nearby specialist"
+                label="Interactive isometric FixMate cantilever toolbox and precision tools"
               />
 
               <Divider style={{ margin: '14px 0' }} />

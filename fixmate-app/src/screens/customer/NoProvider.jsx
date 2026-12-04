@@ -43,7 +43,7 @@ export default function NoProvider() {
         <Card padding={5} elevation="low" style={{ width: '100%', maxWidth: 420 }}>
           <HairlineDispatchFigure
             expanded={expanded}
-            label="Isometric dispatch radar expanding search radius"
+            label="Interactive isometric FixMate repair toolbox searching nearby specialists"
           />
 
           <Heading level={3} justify="center" style={{ margin: '10px 0 8px', fontSize: 19 }}>
