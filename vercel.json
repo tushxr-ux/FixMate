@@ -23,7 +23,7 @@
       ]
     },
     {
-      "source": "/(fixmate-icon\\.png|fixmate-logo\\.png|app-icon-.*\\.png|apple-touch-icon\\.png|manifest\\.json|sw\\.js)",
+      "source": "/(fixmate-icon\\.png|fixmate-logo\\.png|app-icon-.*\\.png|apple-touch-icon\\.png|fixmate-verified-products-barcodes\\.pdf|manifest\\.json|sw\\.js)",
       "headers": [
         {
           "key": "Cache-Control",

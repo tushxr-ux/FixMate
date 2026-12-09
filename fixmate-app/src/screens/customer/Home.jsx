@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
+  Download,
+  ExternalLink,
   MapPin,
   Receipt,
   ScanBarcode,
@@ -233,6 +235,24 @@ export default function Home() {
               <Badge variant="info" label="Live Authenticator" />
             </div>
             <ProductScanner mode="verify" />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 10, paddingTop: 10, borderTop: '1px dashed var(--border)' }}>
+              <a
+                href="/fixmate-verified-products-barcodes.pdf"
+                download="fixmate-verified-products-barcodes.pdf"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 700, color: 'var(--blue)', textDecoration: 'none' }}
+              >
+                <Download size={13} />
+                <span>Download Verified Barcode PDF</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => navigate('/verify')}
+                style={{ border: 'none', background: 'none', color: 'var(--text-muted)', fontSize: 12, fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, padding: 0 }}
+              >
+                <span>Open Public Verifier</span>
+                <ExternalLink size={12} />
+              </button>
+            </div>
           </Card>
 
           {/* The FixMate Escrow Guarantee Banner */}

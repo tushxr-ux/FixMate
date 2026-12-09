@@ -541,6 +541,290 @@ const SEED_PRODUCTS = [
     aiEstimate: { min: 550, fair: 780, max: 950, source: 'ai_baseline' },
     createdAt: 1732800000000,
   },
+  {
+    id: 'prod_seed_5',
+    providerId: 'prov1',
+    providerName: 'Rakesh Kumar Electricals & AC Care',
+    name: 'Bosch Heavy Duty AC Contactor Relay',
+    category: 'electronics',
+    type: 'branded',
+    brand: 'Bosch',
+    code: 'BOS-RELAY-3102',
+    price: 490,
+    imageUrl: '',
+    imageHash: 'seed_hash_bos_relay',
+    fixmateVerified: true,
+    verificationStatus: 'verified_authentic',
+    crossCheck: {
+      peersCompared: 6,
+      brandMatches: 1,
+      peerMedianPrice: 480,
+      verdict: 'brand_registry_verified',
+      note: 'Bosch HVAC relay serial checked against FixMate electrical catalog; price aligns with peers.',
+    },
+    aiEstimate: { min: 320, fair: 460, max: 620, source: 'ai_baseline' },
+    createdAt: 1732850000000,
+  },
+  {
+    id: 'prod_seed_6',
+    providerId: 'prov2',
+    providerName: 'Kandivali 24/7 Roadside SOS & Towing',
+    name: 'Exide 12V Emergency Jumpstart Battery',
+    category: 'roadside',
+    type: 'branded',
+    brand: 'Exide',
+    code: 'EXD-JUMP-1204',
+    price: 1150,
+    imageUrl: '',
+    imageHash: 'seed_hash_exd_jump',
+    fixmateVerified: true,
+    verificationStatus: 'verified_authentic',
+    crossCheck: {
+      peersCompared: 5,
+      brandMatches: 1,
+      peerMedianPrice: 1200,
+      verdict: 'brand_registry_verified',
+      note: 'Exide 12V booster pack batch code validated for emergency jumpstarts.',
+    },
+    aiEstimate: { min: 800, fair: 1100, max: 1400, source: 'ai_baseline' },
+    createdAt: 1732900000000,
+  },
+  {
+    id: 'prod_seed_7',
+    providerId: 'prov2',
+    providerName: 'Kandivali 24/7 Roadside SOS & Towing',
+    name: 'Tubeless Puncture Plug & Valve Kit',
+    category: 'roadside',
+    type: 'generic',
+    brand: 'Loose / Generic',
+    code: 'GEN-TYRE-TP02',
+    price: 180,
+    imageUrl: '',
+    imageHash: 'seed_hash_tyre_kit',
+    fixmateVerified: true,
+    verificationStatus: 'generic_ai_verified',
+    crossCheck: {
+      peersCompared: 4,
+      brandMatches: 0,
+      peerMedianPrice: null,
+      verdict: 'ai_fair_price_verified',
+      note: 'Loose/Generic puncture kit priced at ₹180 (within AI fair market limit ₹280).',
+    },
+    aiEstimate: { min: 80, fair: 180, max: 280, source: 'ai_baseline' },
+    createdAt: 1732950000000,
+  },
+  {
+    id: 'prod_seed_8',
+    providerId: 'prov3',
+    providerName: 'Iqbal Plumbing & Sanitary Works',
+    name: 'Kohler Dual-Flush Cistern Valve',
+    category: 'plumber',
+    type: 'branded',
+    brand: 'Kohler',
+    code: 'KOH-FLUSH-5519',
+    price: 780,
+    imageUrl: '',
+    imageHash: 'seed_hash_kohler_flush',
+    fixmateVerified: true,
+    verificationStatus: 'verified_authentic',
+    crossCheck: {
+      peersCompared: 5,
+      brandMatches: 1,
+      peerMedianPrice: 790,
+      verdict: 'brand_registry_verified',
+      note: 'Kohler OEM flush assembly verified via unique factory barcode.',
+    },
+    aiEstimate: { min: 450, fair: 720, max: 920, source: 'ai_baseline' },
+    createdAt: 1733000000000,
+  },
+  {
+    id: 'prod_seed_9',
+    providerId: 'prov4',
+    providerName: 'Mahavir Nagar Appliance Care Centre',
+    name: 'IFB Front-Load Drum Bearing Kit',
+    category: 'electronics',
+    type: 'branded',
+    brand: 'IFB',
+    code: 'IFB-BEAR-6620',
+    price: 1290,
+    imageUrl: '',
+    imageHash: 'seed_hash_ifb_bear',
+    fixmateVerified: true,
+    verificationStatus: 'verified_authentic',
+    crossCheck: {
+      peersCompared: 6,
+      brandMatches: 1,
+      peerMedianPrice: 1320,
+      verdict: 'brand_registry_verified',
+      note: 'IFB sealed stainless drum bearing kit verified against appliance OEM spec.',
+    },
+    aiEstimate: { min: 850, fair: 1250, max: 1550, source: 'ai_baseline' },
+    createdAt: 1733050000000,
+  },
+  {
+    id: 'prod_seed_10',
+    providerId: 'prov5',
+    providerName: 'Charkop Moto Clinic & Scooter Rescue',
+    name: 'Bosch Twin-Spark Ignition Plug',
+    category: 'mechanic',
+    type: 'branded',
+    brand: 'Bosch',
+    code: 'BOS-PLUG-8041',
+    price: 310,
+    imageUrl: '',
+    imageHash: 'seed_hash_bos_plug',
+    fixmateVerified: true,
+    verificationStatus: 'verified_authentic',
+    crossCheck: {
+      peersCompared: 6,
+      brandMatches: 1,
+      peerMedianPrice: 320,
+      verdict: 'cross_verified_with_providers',
+      note: 'Cross-verified Bosch two-wheeler spark plug SKU against peer garages.',
+    },
+    aiEstimate: { min: 180, fair: 290, max: 390, source: 'ai_baseline' },
+    createdAt: 1733100000000,
+  },
+  {
+    id: 'prod_seed_11',
+    providerId: 'prov6',
+    providerName: 'Evershine Quick Fix Electricals (New)',
+    name: 'Crompton Ceiling Fan Bearing Pair',
+    category: 'electronics',
+    type: 'branded',
+    brand: 'Crompton',
+    code: 'CRM-BEAR-1903',
+    price: 220,
+    imageUrl: '',
+    imageHash: 'seed_hash_crm_bear',
+    fixmateVerified: true,
+    verificationStatus: 'verified_authentic',
+    crossCheck: {
+      peersCompared: 5,
+      brandMatches: 1,
+      peerMedianPrice: 240,
+      verdict: 'brand_registry_verified',
+      note: 'Crompton 6201Z sealed fan bearing pair authenticated with batch barcode.',
+    },
+    aiEstimate: { min: 150, fair: 220, max: 310, source: 'ai_baseline' },
+    createdAt: 1733150000000,
+  },
+  {
+    id: 'prod_seed_12',
+    providerId: 'prov7',
+    providerName: 'Akurli Fast Towing & Mobile Garage',
+    name: 'Amaron High-Crank Pitstop Battery',
+    category: 'roadside',
+    type: 'branded',
+    brand: 'Amaron',
+    code: 'AMR-PIT-9902',
+    price: 1450,
+    imageUrl: '',
+    imageHash: 'seed_hash_amr_pit',
+    fixmateVerified: true,
+    verificationStatus: 'verified_authentic',
+    crossCheck: {
+      peersCompared: 6,
+      brandMatches: 1,
+      peerMedianPrice: 1480,
+      verdict: 'brand_registry_verified',
+      note: 'Amaron roadside booster cell serial validated for instant car rescue.',
+    },
+    aiEstimate: { min: 950, fair: 1400, max: 1850, source: 'ai_baseline' },
+    createdAt: 1733200000000,
+  },
+  {
+    id: 'prod_seed_13',
+    providerId: 'prov8',
+    providerName: 'Demo Sharma Home Appliances & AC (Test)',
+    name: 'Split AC Insulated Drain Pipe Hose (3m)',
+    category: 'electronics',
+    type: 'generic',
+    brand: 'Loose / Generic',
+    code: 'GEN-DRAIN-08M',
+    price: 290,
+    imageUrl: '',
+    imageHash: 'seed_hash_gen_drain',
+    fixmateVerified: true,
+    verificationStatus: 'generic_ai_verified',
+    crossCheck: {
+      peersCompared: 5,
+      brandMatches: 0,
+      peerMedianPrice: null,
+      verdict: 'ai_fair_price_verified',
+      note: 'Loose/Generic drain hose priced at ₹290 (within AI fair market limit ₹600).',
+    },
+    aiEstimate: { min: 150, fair: 310, max: 600, source: 'ai_baseline' },
+    createdAt: 1733250000000,
+  },
+  {
+    id: 'prod_seed_14',
+    providerId: 'prov9',
+    providerName: 'Demo Kandivali West Bike & Scooter Garage (Test)',
+    name: 'Heavy Duty Motorcycle Clutch Cable',
+    category: 'mechanic',
+    type: 'generic',
+    brand: 'Loose / Generic',
+    code: 'GEN-CLUTCH-B09',
+    price: 260,
+    imageUrl: '',
+    imageHash: 'seed_hash_gen_clutch',
+    fixmateVerified: true,
+    verificationStatus: 'generic_ai_verified',
+    crossCheck: {
+      peersCompared: 5,
+      brandMatches: 0,
+      peerMedianPrice: null,
+      verdict: 'ai_fair_price_verified',
+      note: 'Loose/Generic clutch cable priced at ₹260 (within AI fair market limit ₹390).',
+    },
+    aiEstimate: { min: 120, fair: 250, max: 390, source: 'ai_baseline' },
+    createdAt: 1733300000000,
+  },
+  {
+    id: 'prod_seed_15',
+    providerId: 'prov10',
+    providerName: 'Demo Gokul Plumbing & Fittings (Test)',
+    name: 'Havells 16A Modular Motor Starter',
+    category: 'plumber',
+    type: 'branded',
+    brand: 'Havells',
+    code: 'HAV-START-4012',
+    price: 540,
+    imageUrl: '',
+    imageHash: 'seed_hash_hav_start',
+    fixmateVerified: true,
+    verificationStatus: 'verified_authentic',
+    crossCheck: {
+      peersCompared: 6,
+      brandMatches: 1,
+      peerMedianPrice: 560,
+      verdict: 'brand_registry_verified',
+      note: 'Havells pump starter unit authenticated via Code-128 batch serial.',
+    },
+    aiEstimate: { min: 350, fair: 520, max: 700, source: 'ai_baseline' },
+    createdAt: 1733350000000,
+  },
+];
+
+const SEED_PRODUCT_SCAN_LOGS = [
+  { id: 'log_seed_1', at: 1732500000000, actorRole: 'provider', actorName: 'Rakesh Kumar Electricals & AC Care', providerId: 'prov1', providerName: 'Rakesh Kumar Electricals & AC Care', productId: 'prod_seed_1', productName: 'Daikin 35uF Inverter Run Capacitor', productCode: 'DAIKIN-CAP35-9081', brand: 'Daikin', price: 680, event: 'registered_verified', verdict: 'verified_authentic', barcodeFormat: 'CODE128', note: 'Barcode DAIKIN-CAP35-9081 scanned & verified against Daikin OEM spec.' },
+  { id: 'log_seed_2', at: 1732530000000, actorRole: 'customer', actorName: 'Tushar Salunkhe', providerId: 'prov1', providerName: 'Rakesh Kumar Electricals & AC Care', productId: 'prod_seed_1', productName: 'Daikin 35uF Inverter Run Capacitor', productCode: 'DAIKIN-CAP35-9081', brand: 'Daikin', price: 680, event: 'customer_verified', verdict: 'genuine', barcodeFormat: 'CODE128', note: 'Customer scanned Code-128 barcode before approval -> Confirmed Authentic (Rs. 680).' },
+  { id: 'log_seed_3', at: 1732800000000, actorRole: 'provider', actorName: 'Rakesh Kumar Electricals & AC Care', providerId: 'prov1', providerName: 'Rakesh Kumar Electricals & AC Care', productId: 'prod_seed_4', productName: 'Insulated Copper AC Pipe Set (Loose 6 ft)', productCode: 'GEN-COPPER-06FT', brand: 'Loose / Generic', price: 850, event: 'registered_verified', verdict: 'generic_ai_verified', barcodeFormat: 'CODE128', note: 'Generic spare approved within AI fair cap (Rs. 850 <= Rs. 950).' },
+  { id: 'log_seed_4', at: 1732850000000, actorRole: 'provider', actorName: 'Rakesh Kumar Electricals & AC Care', providerId: 'prov1', providerName: 'Rakesh Kumar Electricals & AC Care', productId: 'prod_seed_5', productName: 'Bosch Heavy Duty AC Contactor Relay', productCode: 'BOS-RELAY-3102', brand: 'Bosch', price: 490, event: 'registered_verified', verdict: 'verified_authentic', barcodeFormat: 'CODE128', note: 'Bosch HVAC relay serial logged and cross-checked with peer specialists.' },
+  { id: 'log_seed_5', at: 1732900000000, actorRole: 'provider', actorName: 'Kandivali 24/7 Roadside SOS & Towing', providerId: 'prov2', providerName: 'Kandivali 24/7 Roadside SOS & Towing', productId: 'prod_seed_6', productName: 'Exide 12V Emergency Jumpstart Battery', productCode: 'EXD-JUMP-1204', brand: 'Exide', price: 1150, event: 'registered_verified', verdict: 'verified_authentic', barcodeFormat: 'CODE128', note: 'Exide roadside starter pack barcode scanned & added.' },
+  { id: 'log_seed_6', at: 1732950000000, actorRole: 'provider', actorName: 'Kandivali 24/7 Roadside SOS & Towing', providerId: 'prov2', providerName: 'Kandivali 24/7 Roadside SOS & Towing', productId: 'prod_seed_7', productName: 'Tubeless Puncture Plug & Valve Kit', productCode: 'GEN-TYRE-TP02', brand: 'Loose / Generic', price: 180, event: 'registered_verified', verdict: 'generic_ai_verified', barcodeFormat: 'CODE128', note: 'Generic puncture kit approved within AI fair market limit.' },
+  { id: 'log_seed_7', at: 1732700000000, actorRole: 'provider', actorName: 'Iqbal Plumbing & Sanitary Works', providerId: 'prov3', providerName: 'Iqbal Plumbing & Sanitary Works', productId: 'prod_seed_3', productName: 'Jaquar 40mm Ceramic Mixer Cartridge', productCode: 'JAQUAR-CART-2210', brand: 'Jaquar', price: 520, event: 'registered_verified', verdict: 'verified_authentic', barcodeFormat: 'CODE128', note: 'Jaquar ceramic cartridge laser-etched serial logged.' },
+  { id: 'log_seed_8', at: 1733000000000, actorRole: 'provider', actorName: 'Iqbal Plumbing & Sanitary Works', providerId: 'prov3', providerName: 'Iqbal Plumbing & Sanitary Works', productId: 'prod_seed_8', productName: 'Kohler Dual-Flush Cistern Valve', productCode: 'KOH-FLUSH-5519', brand: 'Kohler', price: 780, event: 'registered_verified', verdict: 'verified_authentic', barcodeFormat: 'CODE128', note: 'Kohler flush valve registered with Code-128 verification pass.' },
+  { id: 'log_seed_9', at: 1732600000000, actorRole: 'provider', actorName: 'Mahavir Nagar Appliance Care Centre', providerId: 'prov4', providerName: 'Mahavir Nagar Appliance Care Centre', productId: 'prod_seed_2', productName: 'LG Direct Drive Drain Pump Motor', productCode: 'LG-INVPUMP-4421', brand: 'LG', price: 1450, event: 'registered_verified', verdict: 'verified_authentic', barcodeFormat: 'CODE128', note: 'LG drain pump motor scanned and cross-checked.' },
+  { id: 'log_seed_10', at: 1733050000000, actorRole: 'provider', actorName: 'Mahavir Nagar Appliance Care Centre', providerId: 'prov4', providerName: 'Mahavir Nagar Appliance Care Centre', productId: 'prod_seed_9', productName: 'IFB Front-Load Drum Bearing Kit', productCode: 'IFB-BEAR-6620', brand: 'IFB', price: 1290, event: 'registered_verified', verdict: 'verified_authentic', barcodeFormat: 'CODE128', note: 'IFB drum bearing SKU logged cleanly.' },
+  { id: 'log_seed_11', at: 1733100000000, actorRole: 'provider', actorName: 'Charkop Moto Clinic & Scooter Rescue', providerId: 'prov5', providerName: 'Charkop Moto Clinic & Scooter Rescue', productId: 'prod_seed_10', productName: 'Bosch Twin-Spark Ignition Plug', productCode: 'BOS-PLUG-8041', brand: 'Bosch', price: 310, event: 'registered_verified', verdict: 'verified_authentic', barcodeFormat: 'CODE128', note: 'Bosch spark plug barcode registered for roadside two-wheeler swaps.' },
+  { id: 'log_seed_12', at: 1733150000000, actorRole: 'provider', actorName: 'Evershine Quick Fix Electricals (New)', providerId: 'prov6', providerName: 'Evershine Quick Fix Electricals (New)', productId: 'prod_seed_11', productName: 'Crompton Ceiling Fan Bearing Pair', productCode: 'CRM-BEAR-1903', brand: 'Crompton', price: 220, event: 'registered_verified', verdict: 'verified_authentic', barcodeFormat: 'CODE128', note: 'Crompton fan bearing batch serial verified.' },
+  { id: 'log_seed_13', at: 1733200000000, actorRole: 'provider', actorName: 'Akurli Fast Towing & Mobile Garage', providerId: 'prov7', providerName: 'Akurli Fast Towing & Mobile Garage', productId: 'prod_seed_12', productName: 'Amaron High-Crank Pitstop Battery', productCode: 'AMR-PIT-9902', brand: 'Amaron', price: 1450, event: 'registered_verified', verdict: 'verified_authentic', barcodeFormat: 'CODE128', note: 'Amaron battery SKU registered by Akurli Towing.' },
+  { id: 'log_seed_14', at: 1733250000000, actorRole: 'provider', actorName: 'Demo Sharma Home Appliances & AC (Test)', providerId: 'prov8', providerName: 'Demo Sharma Home Appliances & AC (Test)', productId: 'prod_seed_13', productName: 'Split AC Insulated Drain Pipe Hose (3m)', productCode: 'GEN-DRAIN-08M', brand: 'Loose / Generic', price: 290, event: 'registered_verified', verdict: 'generic_ai_verified', barcodeFormat: 'CODE128', note: 'Generic AC drain hose logged within AI fair market range.' },
+  { id: 'log_seed_15', at: 1733300000000, actorRole: 'provider', actorName: 'Demo Kandivali West Bike & Scooter Garage (Test)', providerId: 'prov9', providerName: 'Demo Kandivali West Bike & Scooter Garage (Test)', productId: 'prod_seed_14', productName: 'Heavy Duty Motorcycle Clutch Cable', productCode: 'GEN-CLUTCH-B09', brand: 'Loose / Generic', price: 260, event: 'registered_verified', verdict: 'generic_ai_verified', barcodeFormat: 'CODE128', note: 'Generic clutch cable logged and fair-price verified.' },
+  { id: 'log_seed_16', at: 1733350000000, actorRole: 'provider', actorName: 'Demo Gokul Plumbing & Fittings (Test)', providerId: 'prov10', providerName: 'Demo Gokul Plumbing & Fittings (Test)', productId: 'prod_seed_15', productName: 'Havells 16A Modular Motor Starter', productCode: 'HAV-START-4012', brand: 'Havells', price: 540, event: 'registered_verified', verdict: 'verified_authentic', barcodeFormat: 'CODE128', note: 'Havells starter unit scanned with Code-128 batch label.' },
+  { id: 'log_seed_17', at: 1733380000000, actorRole: 'customer', actorName: 'Demo Priya (Test Customer)', providerId: 'prov4', providerName: 'Mahavir Nagar Appliance Care Centre', productId: 'prod_seed_2', productName: 'LG Direct Drive Drain Pump Motor', productCode: 'LG-INVPUMP-4421', brand: 'LG', price: 1450, event: 'customer_verified', verdict: 'genuine', barcodeFormat: 'CODE128', note: 'Customer verified LG drain pump barcode via FixMate Scanner.' },
 ];
 
 export function initStore() {
@@ -549,9 +833,38 @@ export function initStore() {
     persist('providers', SEED_PROVIDERS);
     persist('jobs', SEED_JOBS);
     persist('products', SEED_PRODUCTS);
+    persist('product_scan_logs', SEED_PRODUCT_SCAN_LOGS);
     persist('seeded_mumbai_kandivali_v3', true);
+    persist('products_catalog_v2', true);
   } else if (!recall('products', null)) {
     persist('products', SEED_PRODUCTS);
+    persist('product_scan_logs', SEED_PRODUCT_SCAN_LOGS);
+    persist('products_catalog_v2', true);
+  }
+  if (!recall('products_catalog_v2')) {
+    const existingProds = recall('products', []);
+    let prodsChanged = false;
+    for (const sp of SEED_PRODUCTS) {
+      if (!existingProds.find(p => p.id === sp.id || normalizeSerialKey(p.code) === normalizeSerialKey(sp.code))) {
+        existingProds.push(sp);
+        prodsChanged = true;
+      }
+    }
+    if (prodsChanged) persist('products', existingProds);
+
+    const existingLogs = recall('product_scan_logs', []);
+    let logsChanged = false;
+    for (const sl of SEED_PRODUCT_SCAN_LOGS) {
+      if (!existingLogs.find(l => l.id === sl.id)) {
+        existingLogs.push(sl);
+        logsChanged = true;
+      }
+    }
+    if (logsChanged) persist('product_scan_logs', existingLogs);
+    persist('products_catalog_v2', true);
+  }
+  if (!recall('product_scan_logs', null)) {
+    persist('product_scan_logs', SEED_PRODUCT_SCAN_LOGS);
   }
   // Non-destructive migration: append the missing provider demo
   // accounts above to already-seeded devices. Never touches jobs,
@@ -1122,6 +1435,29 @@ export function getProducts(filter = {}) {
   return list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 
+export function getProductScanLogs(filter = {}) {
+  let list = recall('product_scan_logs', []);
+  if (filter.providerId) list = list.filter(l => l.providerId === filter.providerId);
+  if (filter.code) {
+    const key = normalizeSerialKey(filter.code);
+    list = list.filter(l => normalizeSerialKey(l.productCode) === key);
+  }
+  return list.sort((a, b) => (b.at || 0) - (a.at || 0));
+}
+
+export function recordProductScanLog(entry) {
+  const list = recall('product_scan_logs', []);
+  const item = {
+    id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+    at: Date.now(),
+    barcodeFormat: 'CODE128',
+    ...entry,
+  };
+  list.unshift(item);
+  persist('product_scan_logs', list.slice(0, 120));
+  return item;
+}
+
 export function verifyAndSaveProduct({
   providerId,
   name,
@@ -1163,10 +1499,24 @@ export function verifyAndSaveProduct({
 
   // 1. Loose / Generic price cap rule: cannot exceed AI estimated fair cap
   if (type === 'generic' && numPrice > aiEst.max) {
+    const errMsg = `Generic product price (${fmt(numPrice)}) cannot exceed the AI-estimated fair price limit of ${fmt(aiEst.max)}.`;
+    recordProductScanLog({
+      actorRole: 'provider',
+      actorName: prov.name,
+      providerId: prov.id,
+      providerName: prov.name,
+      productName: cleanName,
+      productCode: cleanCode,
+      brand: cleanBrand,
+      price: numPrice,
+      event: 'rejected_over_cap',
+      verdict: 'blocked',
+      note: errMsg,
+    });
     return {
       ok: false,
       aiEstimate: aiEst,
-      error: `Generic product price (${fmt(numPrice)}) cannot exceed the AI-estimated fair price limit of ${fmt(aiEst.max)}.`,
+      error: errMsg,
     };
   }
 
@@ -1174,20 +1524,48 @@ export function verifyAndSaveProduct({
   if (type === 'branded') {
     const dupCode = all.find(p => normalizeSerialKey(p.code) === normKey);
     if (dupCode) {
+      const errMsg = `One branded product cannot be uploaded twice: serial "${cleanCode}" is already registered on FixMate by ${dupCode.providerName}.`;
+      recordProductScanLog({
+        actorRole: 'provider',
+        actorName: prov.name,
+        providerId: prov.id,
+        providerName: prov.name,
+        productName: cleanName,
+        productCode: cleanCode,
+        brand: cleanBrand,
+        price: numPrice,
+        event: 'rejected_duplicate',
+        verdict: 'blocked',
+        note: errMsg,
+      });
       return {
         ok: false,
         duplicate: true,
         existingProduct: dupCode,
-        error: `One branded product cannot be uploaded twice: serial "${cleanCode}" is already registered on FixMate by ${dupCode.providerName}.`,
+        error: errMsg,
       };
     }
     const dupImg = finalHash && all.find(p => p.type === 'branded' && p.imageHash && p.imageHash === finalHash);
     if (dupImg) {
+      const errMsg = `Duplicate branded product photo detected: this exact product photo was already uploaded by ${dupImg.providerName}.`;
+      recordProductScanLog({
+        actorRole: 'provider',
+        actorName: prov.name,
+        providerId: prov.id,
+        providerName: prov.name,
+        productName: cleanName,
+        productCode: cleanCode,
+        brand: cleanBrand,
+        price: numPrice,
+        event: 'rejected_duplicate_photo',
+        verdict: 'blocked',
+        note: errMsg,
+      });
       return {
         ok: false,
         duplicate: true,
         existingProduct: dupImg,
-        error: `Duplicate branded product photo detected: this exact product photo was already uploaded by ${dupImg.providerName}.`,
+        error: errMsg,
       };
     }
   }
@@ -1297,7 +1675,39 @@ export function verifyAndSaveProduct({
 
   all.unshift(product);
   persist('products', all);
+  recordProductScanLog({
+    actorRole: 'provider',
+    actorName: prov.name,
+    providerId: prov.id,
+    providerName: prov.name,
+    productId: product.id,
+    productName: product.name,
+    productCode: product.code,
+    brand: product.brand,
+    price: product.price,
+    event: 'registered_verified',
+    verdict: product.verificationStatus,
+    note: crossCheck.note,
+  });
   return { ok: true, product, crossCheck, aiEstimate: aiEst };
+}
+
+export function logCustomerProductScan(code, report) {
+  const actor = currentUser();
+  recordProductScanLog({
+    actorRole: 'customer',
+    actorName: actor?.name || 'Customer Scanner',
+    providerId: report?.provider?.id || report?.product?.providerId || '',
+    providerName: report?.provider?.name || report?.product?.providerName || 'Unregistered Seller',
+    productId: report?.product?.id || '',
+    productName: report?.product?.name || 'Unknown / Unregistered Item',
+    productCode: report?.product?.code || String(code || '').toUpperCase() || 'PHOTO-SCAN',
+    brand: report?.product?.brand || 'Unknown',
+    price: report?.product?.price || 0,
+    event: report?.found ? 'customer_verified' : 'customer_unregistered_alert',
+    verdict: report?.verdict || 'unregistered',
+    note: report?.detail || '',
+  });
 }
 
 export function authenticateProduct({ code = '', imageHash = '' } = {}) {

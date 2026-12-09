@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  Download,
   FileSearch,
   Gavel,
   Handshake,
@@ -37,11 +38,12 @@ import { useToast } from '../../context/ToastContext';
 import {
   getJobs, getProviders, saveProvider, getProvider, getDisputes, saveDispute,
   saveJob, generateVisitOtp, providerServesCategory, fmt, addNotif, CATEGORIES, getUsers,
-  getProviderFlags, resolveProviderFlag, getProducts,
+  getProviderFlags, resolveProviderFlag, getProducts, getProductScanLogs,
 } from '../../store';
 import BottomTabs from '../../components/BottomTabs';
 import EmptyState from '../../components/EmptyState';
 import ServiceIcon from '../../components/ServiceIcon';
+import { downloadProductsBarcodePdf } from '../../utils/barcodePdf';
 
 export default function AdminDashboard() {
   const location   = useLocation();
@@ -72,6 +74,7 @@ export default function AdminDashboard() {
   const providerFlags = getProviderFlags();
   const openFlags     = providerFlags.filter(f => f.status === 'open');
   const allProducts   = getProducts();
+  const allScanLogs   = getProductScanLogs();
   const activeJobs    = allJobs.filter(j => ['matched', 'accepted', 'diagnosing', 'in_progress', 'quote_sent'].includes(j.status));
   const completedJobs = allJobs.filter(j => j.status === 'completed');
   const settledJobs   = allJobs.filter(j => j.status === 'completed' || (j.total || 0) > 0 && String(j.status).includes('cancel'));
@@ -570,10 +573,25 @@ export default function AdminDashboard() {
               </div>
             )}
 
-            <p className="section-title" style={{ margin: '18px 0 8px', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <PackageCheck size={15} color="var(--blue)" />
-              Product Authenticity &amp; Spare Registry ({allProducts.length})
-            </p>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, margin: '18px 0 8px', flexWrap: 'wrap' }}>
+              <p className="section-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <PackageCheck size={15} color="var(--blue)" />
+                Product Authenticity &amp; Spare Registry ({allProducts.length})
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                icon={<Download size={14} />}
+                label="Download Barcode PDF"
+                onClick={() => {
+                  downloadProductsBarcodePdf(allProducts, 'fixmate-verified-products-barcodes.pdf', {
+                    title: 'FixMate Verified Product Barcode Registry',
+                  });
+                  toast.success('Downloaded master Barcode PDF.');
+                }}
+              />
+            </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {allProducts.map(prod => (
                 <Card key={prod.id} padding={3} elevation="low">
@@ -593,6 +611,36 @@ export default function AdminDashboard() {
                 </Card>
               ))}
             </div>
+
+            <p className="section-title" style={{ margin: '18px 0 8px', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <ClipboardList size={15} color="var(--blue)" />
+              Provider Product Scan Audit Log ({allScanLogs.length})
+            </p>
+            <Card padding={2.5} elevation="low">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                {allScanLogs.slice(0, 20).map(log => {
+                  const isBlocked = String(log.event || '').includes('rejected') || log.verdict === 'blocked';
+                  const isCust = log.actorRole === 'customer';
+                  return (
+                    <div key={log.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, padding: '7px 9px', borderRadius: 8, background: 'var(--surface-2)', fontSize: 12 }}>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontWeight: 700, color: 'var(--text)' }}>
+                          {log.productName} <span style={{ color: 'var(--blue)' }}>({log.productCode})</span>
+                        </div>
+                        <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>{log.note}</div>
+                        <div style={{ fontSize: 11, color: 'var(--text-light)', marginTop: 2 }}>
+                          Provider: {log.providerName} · {isCust ? `Verified by ${log.actorName}` : `Uploaded by ${log.actorName}`}
+                        </div>
+                      </div>
+                      <Badge
+                        variant={isBlocked ? 'error' : isCust ? 'info' : 'success'}
+                        label={isBlocked ? 'Blocked' : isCust ? 'Customer Verified' : 'Provider Scan'}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
           </div>
         )}
 

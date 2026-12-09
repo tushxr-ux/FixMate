@@ -18,9 +18,11 @@ import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { Text } from '@astryxdesign/core/Text';
-import { authenticateProduct, computeImageHash, fmt } from '../store';
+import { authenticateProduct, computeImageHash, fmt, logCustomerProductScan } from '../store';
 import { useToast } from '../context/ToastContext';
 import FlagProviderBox from './FlagProviderBox';
+import Code128Barcode from './Code128Barcode';
+import { decodeBarcodeFromDataUrl, extractProductCodeFromScan } from '../utils/barcodePdf';
 
 const SAMPLE_CODES = [
   { label: 'Genuine Daikin', code: 'DAIKIN-CAP35-9081' },
@@ -109,14 +111,16 @@ export default function ProductScanner({
           try {
             const found = await detector.detect(videoRef.current);
             if (found?.[0]?.rawValue) {
-              const detected = found[0].rawValue.trim().toUpperCase();
+              const detected = extractProductCodeFromScan(found[0].rawValue);
               const snap = grabVideoFrame();
               const hash = snap ? computeImageHash(snap) : localHash;
               emitCapture(detected, snap || currentImg, hash);
               toast.success(`Scanned barcode: ${detected}`);
               stopCamera();
               if (mode === 'verify') {
-                setResult(authenticateProduct({ code: detected, imageHash: hash }));
+                const report = authenticateProduct({ code: detected, imageHash: hash });
+                logCustomerProductScan(detected, report);
+                setResult(report);
               }
             }
           } catch {
@@ -158,26 +162,32 @@ export default function ProductScanner({
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = ev => {
+    reader.onload = async ev => {
       const dataUrl = ev.target?.result || '';
       const hash = computeImageHash(dataUrl);
-      emitCapture(currentCode, dataUrl, hash);
-      toast.success('Product image loaded into scanner.');
+      const decodedRaw = await decodeBarcodeFromDataUrl(dataUrl);
+      const decodedCode = extractProductCodeFromScan(decodedRaw);
+      const finalCode = decodedCode || currentCode;
+      emitCapture(finalCode, dataUrl, hash);
+      toast.success(decodedCode ? `Barcode detected from image: ${decodedCode}` : 'Product image loaded into scanner.');
       if (mode === 'verify') {
-        setResult(authenticateProduct({ code: currentCode, imageHash: hash }));
+        const report = authenticateProduct({ code: finalCode, imageHash: hash });
+        logCustomerProductScan(finalCode, report);
+        setResult(report);
       }
     };
     reader.readAsDataURL(file);
   }
 
   function runCheck(targetCode = currentCode) {
-    const clean = String(targetCode || '').trim();
+    const clean = extractProductCodeFromScan(targetCode);
     if (!clean && !localHash) {
       toast.warn('Scan a barcode/photo or enter the product serial code first.');
       return;
     }
     setLocalCode(clean);
     const report = authenticateProduct({ code: clean, imageHash: localHash });
+    logCustomerProductScan(clean, report);
     setResult(report);
   }
 
@@ -369,6 +379,7 @@ export default function ProductScanner({
                 <span>·</span>
                 <span>Code: <strong>{result.product.code}</strong></span>
               </div>
+              <Code128Barcode code={result.product.code} height={30} showText={false} />
               {result.aiEstimate && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: 'var(--green-text, #166534)' }}>
                   <Sparkles size={13} />

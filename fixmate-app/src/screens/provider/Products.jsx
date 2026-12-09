@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PackageCheck, ShieldCheck, Sparkles } from 'lucide-react';
+import { ClipboardList, Download, PackageCheck, ShieldCheck, Sparkles } from 'lucide-react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Banner } from '@astryxdesign/core/Banner';
 import { Button } from '@astryxdesign/core/Button';
@@ -14,12 +14,15 @@ import {
   estimateFairPriceWithAI,
   fmt,
   getProducts,
+  getProductScanLogs,
   getProviderByUser,
   verifyAndSaveProduct,
 } from '../../store';
 import BottomTabs from '../../components/BottomTabs';
+import Code128Barcode from '../../components/Code128Barcode';
 import EmptyState from '../../components/EmptyState';
 import ProductScanner from '../../components/ProductScanner';
+import { downloadProductsBarcodePdf } from '../../utils/barcodePdf';
 
 export default function ProviderProducts() {
   const { user } = useAuth();
@@ -55,6 +58,7 @@ export default function ProviderProducts() {
   }, [prodName, prodCategory, prodType]);
 
   const myProducts = prov ? getProducts({ providerId: prov.id }) : [];
+  const myScanLogs = prov ? getProductScanLogs({ providerId: prov.id }) : [];
 
   function handleUploadProduct(e) {
     e.preventDefault();
@@ -215,7 +219,24 @@ export default function ProviderProducts() {
         </Card>
 
         <div>
-          <p className="section-title" style={{ marginBottom: 8 }}>Your Listed Products ({myProducts.length})</p>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+            <p className="section-title" style={{ margin: 0 }}>Your Listed Products ({myProducts.length})</p>
+            {myProducts.length > 0 && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                icon={<Download size={14} />}
+                label="Download All Barcodes (PDF)"
+                onClick={() => {
+                  downloadProductsBarcodePdf(myProducts, `fixmate-${prov?.id || 'provider'}-barcodes.pdf`, {
+                    title: `${prov?.name || 'FixMate Provider'} — Barcode Catalog`,
+                  });
+                  toast.success('Downloaded printable Barcode PDF.');
+                }}
+              />
+            )}
+          </div>
           {myProducts.length === 0 ? (
             <EmptyState
               icon={<PackageCheck size={24} strokeWidth={1.75} />}
@@ -231,22 +252,95 @@ export default function ProviderProducts() {
                       {p.imageUrl && (
                         <img src={p.imageUrl} alt={p.name} style={{ width: 48, height: 48, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
                       )}
-                      <div style={{ minWidth: 0 }}>
+                      <div style={{ minWidth: 0, flex: 1 }}>
                         <Text size="sm" weight="bold" display="block">{p.name}</Text>
                         <Text type="supporting" size="xs" display="block">
                           {p.type === 'branded' ? `Branded · ${p.brand}` : 'Loose / Generic'} · Code: {p.code}
                         </Text>
-                        <Text type="supporting" size="xs" display="block" style={{ marginTop: 2 }}>{p.crossCheck?.note}</Text>
+                        <Text type="supporting" size="xs" display="block" style={{ marginTop: 2, marginBottom: 8 }}>{p.crossCheck?.note}</Text>
+                        <Code128Barcode code={p.code} height={32} />
                       </div>
                     </div>
-                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    <div style={{ textAlign: 'right', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
                       <Text size="sm" weight="bold" hasTabularNumbers display="block" style={{ color: 'var(--blue)' }}>{fmt(p.price)}</Text>
                       <Badge variant="success" label="FixMate Verified" />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        icon={<Download size={13} />}
+                        label="Barcode PDF"
+                        onClick={() => {
+                          downloadProductsBarcodePdf([p], `fixmate-${p.code.toLowerCase()}.pdf`, {
+                            title: `FixMate Barcode Pass — ${p.code}`,
+                          });
+                          toast.info(`Downloaded barcode PDF for ${p.code}`);
+                        }}
+                      />
                     </div>
                   </div>
                 </Card>
               ))}
             </div>
+          )}
+        </div>
+
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+            <p className="section-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <ClipboardList size={15} color="var(--blue)" />
+              Product Scan Activity Log ({myScanLogs.length})
+            </p>
+            <a
+              href="/fixmate-verified-products-barcodes.pdf"
+              download="fixmate-verified-products-barcodes.pdf"
+              style={{ fontSize: 12, fontWeight: 700, color: 'var(--blue)', textDecoration: 'none' }}
+            >
+              Master Barcode PDF ↗
+            </a>
+          </div>
+          {myScanLogs.length === 0 ? (
+            <Card padding={3} elevation="low">
+              <Text type="supporting" size="xs">No barcode scans logged yet. Upload a product or let a customer scan your spare above.</Text>
+            </Card>
+          ) : (
+            <Card padding={2.5} elevation="low">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {myScanLogs.slice(0, 12).map(log => {
+                  const isBlocked = String(log.event || '').includes('rejected') || log.verdict === 'blocked';
+                  const isCust = log.actorRole === 'customer';
+                  return (
+                    <div
+                      key={log.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'flex-start',
+                        gap: 8,
+                        padding: '8px 10px',
+                        borderRadius: 8,
+                        background: 'var(--surface-2)',
+                        fontSize: 12,
+                      }}
+                    >
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontWeight: 700, color: 'var(--text)' }}>
+                          {log.productName} <span style={{ color: 'var(--blue)' }}>({log.productCode})</span>
+                        </div>
+                        <div style={{ color: 'var(--text-muted)', fontSize: 11.5, marginTop: 2 }}>{log.note}</div>
+                        <div style={{ color: 'var(--text-light)', fontSize: 11, marginTop: 2 }}>
+                          {isCust ? `Verified by ${log.actorName}` : `Scanned by ${log.actorName}`} · {new Date(log.at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                        </div>
+                      </div>
+                      <Badge
+                        variant={isBlocked ? 'error' : isCust ? 'info' : 'success'}
+                        label={isBlocked ? 'Blocked' : isCust ? 'Customer Scan' : 'Provider Scan'}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
           )}
         </div>
       </div>

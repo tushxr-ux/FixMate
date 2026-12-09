@@ -14,6 +14,7 @@ const RouterLink = ({ href, ...props }) => <Link to={href || '#'} {...props} />;
 const Login = lazy(() => import('./screens/auth/Login'));
 const Signup = lazy(() => import('./screens/auth/Signup'));
 const Website = lazy(() => import('./screens/public/Website'));
+const VerifyProduct = lazy(() => import('./screens/public/VerifyProduct'));
 
 // Customer
 const Home = lazy(() => import('./screens/customer/Home'));
@@ -173,7 +174,7 @@ function AppLayout() {
     const qs = new URLSearchParams(window.location.search);
     if (qs.has('nosplash')) return false;
     const p = window.location.pathname;
-    if (p === '/website') return false;
+    if (p === '/website' || p.startsWith('/verify')) return false;
     if (p === '/' && shouldRedirectRootToWebsite()) return false;
     if (p === '/' || p === '/splash' || qs.has('splash')) return true;
     const seen = sessionStorage.getItem('fm_splash_seen') === '1';
@@ -194,6 +195,18 @@ function AppLayout() {
     return (
       <Suspense fallback={<RouteLoader />}>
         <Website />
+      </Suspense>
+    );
+  }
+
+  // 1b. Public Product Barcode Verification Route (no login required)
+  if (location.pathname === '/verify' || location.pathname.startsWith('/verify/')) {
+    return (
+      <Suspense fallback={<RouteLoader />}>
+        <Routes>
+          <Route path="/verify" element={<VerifyProduct />} />
+          <Route path="/verify/:code" element={<VerifyProduct />} />
+        </Routes>
       </Suspense>
     );
   }
